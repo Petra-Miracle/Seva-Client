@@ -150,3 +150,16 @@ body {
     transition-duration: 0.01ms !important;
   }
 }
+
+/* Fase 7: every interactive element gets a visible keyboard focus ring. Low specificity (:where), so
+   components with their own focus-visible ring (Tailwind ring utilities, HeroUI) keep theirs. */
+@layer base {
+  :where(a, button, summary, [role="button"], [tabindex]:not([tabindex="-1"])):focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+  }
+  /* On the dark sidebar the brand teal is too dark to see; use mint. */
+  :where(.bg-ink) :where(a, button, summary, [role="button"]):focus-visible {
+    outline-color: #8fe4cc;
+  }
+}

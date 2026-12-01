@@ -21,6 +21,7 @@ import {
 import { usePartner } from "@/hooks/usePartner";
 import { useInterval } from "@/hooks/useInterval";
 import { api } from "@/lib/api";
+import { useChannelEvents, useRealtimeStatus, type RealtimeStatus } from "@/lib/realtime";
 import AppSelect from "@/components/ui/AppSelect";
 import { Logo } from "@/components/layout/Logo";
 
@@ -138,6 +139,30 @@ function PartnerCard() {
   );
 }
 
+const REALTIME: Record<RealtimeStatus, { label: string; dot: string; hint: string }> = {
+  connected: { label: "Realtime terhubung", dot: "bg-mint-strong shadow-[0_0_8px_1px_rgba(143,228,204,0.6)]", hint: "Pesan dan handoff muncul seketika." },
+  connecting: { label: "Menyambungkan realtime…", dot: "bg-[#ffb86b] animate-pulse", hint: "Sementara data diperbarui berkala." },
+  failed: { label: "Realtime tidak tersambung", dot: "bg-[#ff8a7a]", hint: "Data tetap diperbarui tiap beberapa detik." },
+  disabled: { label: "Realtime tidak aktif", dot: "bg-white/40", hint: "Kunci Pusher belum diatur; memakai pembaruan berkala." },
+};
+
+function ConnectionStatus() {
+  const status = useRealtimeStatus();
+  const info = REALTIME[status];
+  return (
+    <div className="flex items-center gap-3 rounded-2xl border border-white/10 bg-white/[0.04] p-2.5" role="status" aria-live="polite">
+      <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-gradient-to-br from-mint to-mint-strong text-xs font-black text-ink">CS</span>
+      <div className="min-w-0 flex-1">
+        <p className="flex items-center gap-1.5 truncate text-xs font-semibold text-white">
+          <span className={`size-1.5 shrink-0 rounded-full ${info.dot}`} />
+          {info.label}
+        </p>
+        <p className="truncate text-[11px] text-white/45" title={info.hint}>{info.hint}</p>
+      </div>
+    </div>
+  );
+}
+
 function SimulatorCard({ onNavigate }: { onNavigate?: () => void }) {
   return (
     <Link
@@ -173,6 +198,7 @@ export default function AppSidebar() {
 
   useEffect(loadQueue, [loadQueue]);
   useInterval(loadQueue, 15000);
+  useChannelEvents(partnerId ? `partner-${partnerId}-inbox` : null, ["conversation:updated"], loadQueue);
 
   useEffect(() => {
     if (!open) return;
@@ -265,18 +291,7 @@ export default function AppSidebar() {
 
         <div className="relative shrink-0 space-y-3 border-t border-white/10 p-4">
           <SimulatorCard />
-          <div className="flex items-center gap-3 rounded-2xl border border-white/10 bg-white/[0.04] p-2.5">
-            <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-gradient-to-br from-mint to-mint-strong text-xs font-black text-ink">
-              CS
-            </span>
-            <div className="min-w-0 flex-1">
-              <p className="truncate text-xs font-semibold text-white">Tim Layanan</p>
-              <p className="flex items-center gap-1.5 text-[11px] text-white/45">
-                <span className="size-1.5 rounded-full bg-mint-strong shadow-[0_0_8px_1px_rgba(143,228,204,0.6)]" />
-                Siap menerima handoff
-              </p>
-            </div>
-          </div>
+          <ConnectionStatus />
         </div>
       </aside>
 
@@ -342,6 +357,7 @@ export default function AppSidebar() {
 
               <div className="relative shrink-0 border-t border-white/10 p-4">
                 <SimulatorCard onNavigate={() => setOpen(false)} />
+                <div className="mt-3"><ConnectionStatus /></div>
               </div>
             </motion.aside>
           </motion.div>

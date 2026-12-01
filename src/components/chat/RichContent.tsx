@@ -2,9 +2,9 @@
 
 import { useState } from "react";
 import { Button } from "@heroui/react";
-import { CalendarClock, Check, CircleSlash, Gauge, Image as ImageIcon, MapPin, Mic, Receipt, Wrench } from "lucide-react";
+import { CalendarClock, Check, CheckCircle2, CircleSlash, Clock3, Gauge, Image as ImageIcon, MapPin, Mic, RadioTower, Receipt, Wrench } from "lucide-react";
 import Pill from "@/components/ui/Pill";
-import { fullDate, INVOICE_STATUS, rupiah, TICKET_CATEGORY, TICKET_STATUS } from "@/lib/format";
+import { fullDate, INVOICE_STATUS, rupiah, TICKET_CATEGORY, TICKET_PRIORITY, TICKET_STATUS } from "@/lib/format";
 
 export type ChatMessage = {
   id: string;
@@ -29,8 +29,16 @@ type Payload = {
   slots?: boolean;
   invoice?: { period: string; amount: number; dueDate: string; status: string };
   package?: { name: string };
-  ticket?: { id: string; category: string; status: string; priority?: string };
+  ticket?: { id: string; category: string; status: string; priority?: string; incidentId?: string | null };
+  /** Fase 5 outage templates. */
+  template?: string;
+  title?: string;
+  startedAt?: string;
+  estimatedRestoreAt?: string | null;
 };
+
+const dayTime = new Intl.DateTimeFormat("id-ID", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+const at = (iso?: string | null) => (iso ? dayTime.format(new Date(iso)) : null);
 
 const payloadOf = (message: ChatMessage) => (message.payload && typeof message.payload === "object" ? message.payload : {}) as Payload;
 
@@ -73,6 +81,7 @@ export function isRich(message: ChatMessage) {
   const p = payloadOf(message);
   return (
     (message.type === "BUTTONS" && Array.isArray(p.buttons)) ||
+    p.template === "outage_notice" ||
     (message.type === "CARD" && (p.areas || p.packages || p.slots || p.invoice || p.ticket)) ||
     (message.sender === "CUSTOMER" && (message.type === "IMAGE" || message.type === "AUDIO"))
   );
@@ -109,9 +118,39 @@ export default function RichContent({
     );
   }
 
+  if (p.template === "outage_notice") {
+    return (
+      <div className="min-w-[230px] max-w-sm">
+        <div className="mb-2 flex items-center justify-between gap-3">
+          <p className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-warning-fg">
+            <RadioTower className="size-3.5" /> Info gangguan area
+          </p>
+          <Pill tone="warning" size="xs" dot>Sedang ditangani</Pill>
+        </div>
+        {p.title && <p className="font-heading text-[15px] font-semibold leading-snug text-text-primary">{p.title}</p>}
+        <dl className="mt-2 grid grid-cols-2 gap-2 text-xs">
+          <div className="rounded-lg bg-surface-secondary px-2.5 py-1.5">
+            <dt className="flex items-center gap-1 text-text-secondary"><Clock3 className="size-3" /> Sejak</dt>
+            <dd className="font-semibold text-text-primary">{at(p.startedAt) ?? "—"}</dd>
+          </div>
+          <div className="rounded-lg bg-surface-secondary px-2.5 py-1.5">
+            <dt className="flex items-center gap-1 text-text-secondary"><CheckCircle2 className="size-3" /> Estimasi pulih</dt>
+            <dd className="font-semibold text-text-primary">{at(p.estimatedRestoreAt) ?? "Belum ada"}</dd>
+          </div>
+        </dl>
+        <p className="mt-2.5 whitespace-pre-wrap text-sm">{message.content}</p>
+      </div>
+    );
+  }
+
   if (message.type === "BUTTONS" && Array.isArray(p.buttons)) {
     return (
       <div>
+        {p.template === "outage_resolved" && (
+          <p className="mb-1.5 flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-success-fg">
+            <CheckCircle2 className="size-3.5" /> Jaringan pulih
+          </p>
+        )}
         <p>{message.content}</p>
         <div className="mt-3 flex flex-wrap gap-2">
           {p.buttons.map(toButton).map(({ id, label }) =>
@@ -225,18 +264,30 @@ export default function RichContent({
 
   if (p.ticket) {
     const status = TICKET_STATUS[p.ticket.status] ?? { label: p.ticket.status, tone: "neutral" as const };
+    const priority = p.ticket.priority ? TICKET_PRIORITY[p.ticket.priority] ?? { label: p.ticket.priority, tone: "neutral" as const } : null;
     return (
       <div className="min-w-[220px]">
-        <div className="mb-2 flex items-center justify-between gap-3">
-          <p className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-text-secondary">
-            <Wrench className="size-3.5" /> Tiket dibuat
-          </p>
-          <Pill tone={status.tone} size="xs">{status.label}</Pill>
-        </div>
-        <p className="font-heading text-lg font-semibold text-text-primary">#{String(p.ticket.id).slice(-6).toUpperCase()}</p>
-        <p className="text-xs text-text-secondary">
-          {TICKET_CATEGORY[p.ticket.category] ?? p.ticket.category} · prioritas {String(p.ticket.priority || "").toLowerCase()}
+        <p className="mb-2 flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-text-secondary">
+          <Wrench className="size-3.5" /> Tiket laporan
         </p>
+        <p className="font-heading text-lg font-semibold text-text-primary">#{String(p.ticket.id).slice(-6).toUpperCase()}</p>
+        <dl className="mt-2 grid grid-cols-[auto_1fr] items-center gap-x-3 gap-y-1.5 text-xs">
+          <dt className="text-text-secondary">Kategori</dt>
+          <dd className="font-medium text-text-primary">{TICKET_CATEGORY[p.ticket.category] ?? p.ticket.category}</dd>
+          {priority && (
+            <>
+              <dt className="text-text-secondary">Prioritas</dt>
+              <dd><Pill tone={priority.tone} size="xs">{priority.label}</Pill></dd>
+            </>
+          )}
+          <dt className="text-text-secondary">Status</dt>
+          <dd><Pill tone={status.tone} size="xs" dot>{status.label}</Pill></dd>
+        </dl>
+        {p.ticket.incidentId && (
+          <p className="mt-2 flex items-center gap-1.5 rounded-lg bg-warning-bg px-2.5 py-1.5 text-[11px] font-medium text-warning-fg">
+            <RadioTower className="size-3.5" /> Terkait gangguan di area Kakak
+          </p>
+        )}
       </div>
     );
   }

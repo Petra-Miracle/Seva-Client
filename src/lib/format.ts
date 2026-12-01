@@ -114,10 +114,27 @@ export const LIFECYCLE: Record<string, string> = {
 export const SENDER_LABEL: Record<string, string> = {
   CUSTOMER: "Pelanggan",
   BOT: "Bot",
-  AI: "SevaAI",
+  AI: "AI",
   AGENT: "CS",
   SYSTEM: "Sistem",
 };
+
+/** Short explanation shown as a tooltip next to the sender label. */
+export const SENDER_HINT: Record<string, string> = {
+  BOT: "Balasan otomatis dari alur aturan atau template, tanpa AI",
+  AI: "Disusun AI (Gemini) dari data pelanggan dan panduan mitra",
+  AGENT: "Dibalas langsung oleh petugas CS",
+  CUSTOMER: "Pesan dari pelanggan",
+};
+
+/** "Bot", "AI", or "CS · <nama>" for one message. */
+export function senderLabel(message: { sender: string; payload?: unknown }) {
+  if (message.sender === "AGENT") {
+    const name = (message.payload as { agentName?: string } | null)?.agentName;
+    return `CS · ${name || "Tim CS"}`;
+  }
+  return SENDER_LABEL[message.sender] ?? message.sender;
+}
 
 /** Turn segment rule JSON into readable Indonesian. */
 export function describeRules(rules: Record<string, unknown> | null | undefined) {

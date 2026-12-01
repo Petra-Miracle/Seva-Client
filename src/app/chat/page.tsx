@@ -27,7 +27,8 @@ import {
 import { usePartner } from "@/hooks/usePartner";
 import { useInterval } from "@/hooks/useInterval";
 import { api, errorMessage, isAbort } from "@/lib/api";
-import { clock, CONVERSATION_STATUS } from "@/lib/format";
+import { clock, CONVERSATION_STATUS, SENDER_HINT, senderLabel } from "@/lib/format";
+import { useChannelEvents } from "@/lib/realtime";
 import { Logo } from "@/components/layout/Logo";
 import AppSelect from "@/components/ui/AppSelect";
 import Pill from "@/components/ui/Pill";
@@ -47,6 +48,31 @@ const suggestions: Suggestion[] = [
   { label: "Lapor gangguan", detail: "Internet lambat atau mati", icon: <Wifi className="size-5" />, tone: "bg-warning-bg text-warning-fg", send: "Internet saya gangguan, tidak bisa connect" },
   { label: "Tanya lainnya", detail: "Tulis pertanyaan sendiri", icon: <CircleHelp className="size-5" />, tone: "bg-stage-retain-bg text-stage-retain-fg" },
 ];
+
+/**
+ * What the bot is most likely doing for this message, shown while the reply is on its way. The server
+ * decides the real flow; this mirrors its routing for buttons and the common topics in free text.
+ */
+function describeWork(body: { text?: string; button?: string; media?: "image" | "audio" }) {
+  if (body.media === "image") return "menganalisis foto Kakak";
+  if (body.media === "audio") return "mendengarkan voice note Kakak";
+  const b = body.button ?? "";
+  if (b) {
+    if (/^(cek_tagihan|intent_(BILLING_STATUS|PAYMENT_HOW))$/.test(b)) return "memeriksa tagihan Kakak";
+    if (/^intent_(OUTAGE_REPORT|SLOW_INTERNET)$|^outage_down_/.test(b)) return "mengecek gangguan di area Kakak";
+    if (b === "cek_cakupan") return "mengecek cakupan area";
+    if (b === "lihat_paket" || b === "menu" || b.startsWith("select_pkg_")) return "menyiapkan pilihan paket";
+    if (b === "confirm_order") return "menyimpan jadwal pemasangan";
+    if (b === "talk_cs") return "menghubungkan ke tim CS";
+    if (b.startsWith("csat_") || b.startsWith("outage_ok_")) return "mencatat jawaban Kakak";
+  }
+  const t = (body.text ?? "").toLowerCase();
+  if (/tagihan|bayar|lunas|invoice|jatuh tempo/.test(t)) return "memeriksa tagihan Kakak";
+  if (/mati|gangguan|lemot|lambat|putus|lampu|router|modem|\blos\b|wifi|sinyal/.test(t)) return "mengecek gangguan di area Kakak";
+  if (/paket|harga|pasang|promo|biaya/.test(t)) return "mencari info paket";
+  if (/\b(cs|admin|manusia|operator)\b/.test(t)) return "menghubungkan ke tim CS";
+  return "membaca pesan Kakak";
+}
 
 function TypingDots() {
   return (
@@ -97,6 +123,8 @@ function Chat() {
   const [recording, setRecording] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [working, setWorking] = useState("membaca pesan Kakak");
+  const [highlight, setHighlight] = useState<string | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const mediaRecorder = useRef<MediaRecorder | null>(null);
@@ -166,6 +194,11 @@ function Chat() {
     if (conversationId && !sending) void refresh(conversationId).catch(() => {});
   }, conversationId ? 3500 : null);
 
+  // Realtime: CS replies, outage notices and campaign messages appear at once (polling stays as fallback).
+  useChannelEvents(conversationId ? `conversation-${conversationId}` : null, ["message:new", "conversation:status"], () => {
+    if (conversationId && !sending) void refresh(conversationId).catch(() => {});
+  });
+
   useEffect(() => {
     scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight, behavior: "smooth" });
   }, [visibleMessages, sending]);
@@ -184,6 +217,7 @@ function Chat() {
   const post = async (body: Record<string, string>) => {
     if (!conversationId || sending) return;
     setSending(true);
+    setWorking(describeWork(body));
     setError(null);
     // Show the customer's bubble right away; the server copy replaces it on refresh.
     const pendingId = `pending-${++pendingSeq.current}`;
@@ -217,6 +251,7 @@ function Chat() {
   const sendMedia = async (file: File) => {
     if (!conversationId || sending) return;
     setSending(true);
+    setWorking(describeWork({ media: file.type.startsWith("image") ? "image" : "audio" }));
     setError(null);
     try {
       const formData = new FormData();
@@ -260,6 +295,15 @@ function Chat() {
     void sendText();
   };
 
+  /** History item: scroll the message into view and flash it briefly. */
+  const jumpTo = (id: string) => {
+    const el = document.getElementById(`msg-${id}`);
+    if (!el) return;
+    el.scrollIntoView({ behavior: "smooth", block: "center" });
+    setHighlight(id);
+    window.setTimeout(() => setHighlight((current) => (current === id ? null : current)), 1600);
+  };
+
   const pickSuggestion = (s: Suggestion) => {
     if (s.action) sendAction(s.action);
     else if (s.send) void sendText(s.send);
@@ -271,7 +315,9 @@ function Chat() {
   const headerSubtitle = creatingSession
     ? "Menyiapkan percakapan…"
     : !conversationId
-      ? "Menunggu koneksi"
+      ? sessionFailure?.partnerId === partnerId
+        ? "Percakapan gagal disiapkan"
+        : "Pilih mitra untuk memulai"
       : status === "NEEDS_HUMAN"
         ? "Menghubungkan ke tim CS…"
         : status === "HUMAN"
@@ -350,9 +396,16 @@ function Chat() {
           <p className="mb-2 px-2 text-[10px] font-bold uppercase tracking-[0.18em] text-white/40">Pesan Anda</p>
           <div className="no-scrollbar space-y-0.5 overflow-y-auto">
             {customerMessages.slice(-8).reverse().map((message) => (
-              <p key={message.id} className="truncate rounded-lg px-3 py-2 text-xs text-white/60" title={message.content}>
+              <button
+                key={message.id}
+                type="button"
+                onClick={() => jumpTo(message.id)}
+                title={message.content}
+                aria-label={`Lompat ke pesan: ${message.content}`}
+                className="block w-full truncate rounded-lg px-3 py-2 text-left text-xs text-white/60 transition hover:bg-white/[0.07] hover:text-white"
+              >
                 {message.content}
-              </p>
+              </button>
             ))}
             {customerMessages.length === 0 && <p className="px-3 py-2 text-xs leading-5 text-white/35">Belum ada pesan di sesi ini.</p>}
           </div>
@@ -491,8 +544,11 @@ function Chat() {
                         initial={{ opacity: 0, y: 12, scale: 0.97 }}
                         animate={{ opacity: 1, y: 0, scale: 1 }}
                         transition={{ type: "spring", stiffness: 380, damping: 30 }}
+                        id={`msg-${message.id}`}
                         style={{ originX: isCustomer ? 1 : 0 }}
-                        className={`flex items-end gap-2.5 ${isCustomer ? "justify-end" : "justify-start"}`}
+                        className={`flex items-end gap-2.5 rounded-2xl transition-shadow ${isCustomer ? "justify-end" : "justify-start"} ${
+                          highlight === message.id ? "ring-2 ring-accent/50 ring-offset-4" : ""
+                        }`}
                       >
                         {!isCustomer && <BotAvatar sender={message.sender} />}
                         <div className={`max-w-[min(85%,600px)] ${isCustomer ? "text-right" : ""}`}>
@@ -513,8 +569,13 @@ function Chat() {
                           </div>
                           <p className={`mt-1 flex items-center gap-1.5 px-1 text-[11px] text-text-secondary ${isCustomer ? "justify-end" : ""}`}>
                             {!isCustomer && (
-                              <span className={`font-semibold ${message.sender === "AI" ? "text-accent" : message.sender === "AGENT" ? "text-ink" : ""}`}>
-                                {message.sender === "AI" ? "SevaAI · dijawab AI" : message.sender === "AGENT" ? "Tim CS" : "Asisten"}
+                              <span
+                                title={SENDER_HINT[message.sender]}
+                                className={`inline-flex items-center gap-1 font-semibold ${message.sender === "AI" ? "text-accent" : message.sender === "AGENT" ? "text-ink" : ""}`}
+                              >
+                                {message.sender === "AI" ? <Sparkles className="size-3" /> : message.sender === "AGENT" ? <Headset className="size-3" /> : <Bot className="size-3" />}
+                                {senderLabel(message)}
+                                <span className="sr-only">: {SENDER_HINT[message.sender]}</span>
                               </span>
                             )}
                             {message.createdAt && <span>{clock(message.createdAt)}</span>}
@@ -529,8 +590,9 @@ function Chat() {
                   {sending && (
                     <motion.div key="typing" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className="flex items-end gap-2.5">
                       <BotAvatar sender="BOT" />
-                      <div className="mb-5 rounded-bubble rounded-bl-md border border-border bg-white px-4 py-3.5 shadow-soft">
+                      <div className="mb-5 flex items-center gap-2.5 rounded-bubble rounded-bl-md border border-border bg-white px-4 py-3 shadow-soft" role="status" aria-live="polite">
                         <TypingDots />
+                        <span className="text-xs text-text-secondary">SevaAI sedang {working}…</span>
                       </div>
                     </motion.div>
                   )}

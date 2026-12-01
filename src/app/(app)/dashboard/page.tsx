@@ -18,8 +18,13 @@ import {
 } from "chart.js";
 import { Bar, Doughnut, Line } from "react-chartjs-2";
 import {
+  BellRing,
   Bot,
   Headset,
+  Info,
+  RadioTower,
+  SmilePlus,
+  ThumbsUp,
   MessagesSquare,
   RefreshCw,
   Sparkles,
@@ -51,7 +56,25 @@ type DashboardMetrics = {
     ticketsOpen: number;
     aiPercent: number;
     totalMessages?: number;
+    replies?: number;
     aiMessages: number;
+    botMessages?: number;
+    agentMessages?: number;
+    sentiment?: { negativeStart: number; improved: number; improvedPercent: number | null };
+    satisfaction?: { answered: number; helped: number; helpedPercent: number | null };
+    highPriority?: number;
+    upsetHandoffs?: number;
+  };
+  proactive?: {
+    activeIncidents: number;
+    resolvedIncidents: number;
+    notified: number;
+    notifiedBeforeReport: number;
+    avoidedReportsEstimate: number;
+    followUpSent: number;
+    followUpOk: number;
+    followUpDown: number;
+    followUpNoAnswer: number;
   };
   retain: { recipients: number; converted?: number; conversionRate: number };
   daily?: DailyPoint[];
@@ -156,6 +179,69 @@ function Meter({ label, value, max, color, hint }: { label: string; value: numbe
   );
 }
 
+/** Accessible tooltip: shows on hover and on keyboard focus, read by screen readers via aria-describedby. */
+function InfoTip({ id, text }: { id: string; text: string }) {
+  return (
+    <span className="group relative inline-flex">
+      <button
+        type="button"
+        aria-describedby={id}
+        aria-label="Cara hitung"
+        className="grid size-5 place-items-center rounded-full text-text-secondary outline-none hover:text-text-primary focus-visible:ring-2 focus-visible:ring-accent"
+      >
+        <Info className="size-3.5" />
+      </button>
+      <span
+        id={id}
+        role="tooltip"
+        className="pointer-events-none absolute bottom-full right-0 z-20 mb-2 w-64 rounded-xl bg-ink px-3 py-2 text-xs font-normal leading-5 text-white opacity-0 shadow-lg transition-opacity group-focus-within:opacity-100 group-hover:opacity-100"
+      >
+        {text}
+      </span>
+    </span>
+  );
+}
+
+const statTone = {
+  neutral: "bg-surface-tertiary text-text-secondary",
+  success: "bg-success-bg text-success-fg",
+  warning: "bg-warning-bg text-warning-fg",
+  danger: "bg-danger-bg text-danger-fg",
+  accent: "bg-accent-soft text-accent-strong",
+};
+
+function StatBlock({
+  icon,
+  label,
+  value,
+  suffix,
+  detail,
+  tone = "neutral",
+  extra,
+}: {
+  icon: React.ReactNode;
+  label: React.ReactNode;
+  value: number | null;
+  suffix?: string;
+  detail: React.ReactNode;
+  tone?: keyof typeof statTone;
+  extra?: React.ReactNode;
+}) {
+  return (
+    <div className="rounded-2xl border border-border/70 p-3.5">
+      <div className="flex items-center gap-2">
+        <span className={`grid size-7 shrink-0 place-items-center rounded-lg ${statTone[tone]}`}>{icon}</span>
+        <p className="min-w-0 flex-1 text-xs font-medium text-text-secondary">{label}</p>
+        {extra}
+      </div>
+      <p className="mt-2 font-heading text-2xl font-semibold leading-none tracking-tight text-text-primary">
+        <AnimatedNumber value={value} suffix={suffix} />
+      </p>
+      <p className="mt-1.5 text-xs leading-5 text-text-secondary">{detail}</p>
+    </div>
+  );
+}
+
 function ChartPlaceholder({ loading, text }: { loading: boolean; text: string }) {
   return (
     <div className={`grid h-full place-items-center rounded-2xl ${loading ? "shimmer-bg" : "dot-grid bg-surface-secondary"}`}>
@@ -206,6 +292,12 @@ export default function DashboardPage() {
   const partnerName = partners.find((p) => p.id === partnerId)?.name;
   const daily = useMemo(() => data?.daily ?? [], [data]);
   const aiPercent = data ? Math.min(100, Math.max(0, data.serve.aiPercent)) : 0;
+  const replies = data?.serve.replies ?? 0;
+  const botPercent = replies ? Math.round(((data?.serve.botMessages ?? 0) / replies) * 100) : 0;
+  const agentPercent = replies ? Math.max(0, 100 - aiPercent - botPercent) : 0;
+  const sentiment = data?.serve.sentiment;
+  const csat = data?.serve.satisfaction;
+  const pro = data?.proactive;
 
   const lineData = useMemo(
     () => ({
@@ -318,15 +410,15 @@ export default function DashboardPage() {
   };
 
   const doughnutData = {
-    labels: ["Dijawab AI", "Bot, CS & pelanggan"],
+    labels: replies ? ["Dijawab AI", "Bot tanpa AI", "CS"] : ["Belum ada balasan"],
     datasets: [
       {
-        data: [aiPercent, 100 - aiPercent],
-        backgroundColor: [C.accent, "#e7efec"],
-        hoverBackgroundColor: ["#0f6a5e", "#dbe6e2"],
+        data: replies ? [aiPercent, botPercent, agentPercent] : [100],
+        backgroundColor: replies ? [C.accent, C.serve, C.amber] : ["#e7efec"],
+        hoverBackgroundColor: replies ? ["#0f6a5e", "#29598f", "#cf8a33"] : ["#dbe6e2"],
         borderWidth: 0,
-        borderRadius: aiPercent > 0 && aiPercent < 100 ? 8 : 0,
-        spacing: aiPercent > 0 && aiPercent < 100 ? 3 : 0,
+        borderRadius: replies ? 6 : 0,
+        spacing: replies ? 2 : 0,
       },
     ],
   };
@@ -406,7 +498,9 @@ export default function DashboardPage() {
             footer={
               <>
                 <span className="font-semibold text-text-primary">{data ? numberFormat.format(data.serve.aiMessages) : "—"}</span>
-                pesan oleh AI
+                balasan AI ·
+                <span className="font-semibold text-text-primary">{data ? numberFormat.format(data.serve.botMessages ?? 0) : "—"}</span>
+                bot tanpa AI
               </>
             }
           />
@@ -464,8 +558,8 @@ export default function DashboardPage() {
         <Card className="border border-border/80 shadow-soft">
           <div className="flex h-full flex-col p-5 md:p-6">
             <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-accent">Efisiensi AI</p>
-            <h2 className="mt-1.5 font-heading text-lg font-semibold text-text-primary">Porsi jawaban AI</h2>
-            <p className="mt-0.5 text-sm text-text-secondary">Dari seluruh pesan dalam {periodLabel}.</p>
+            <h2 className="mt-1.5 font-heading text-lg font-semibold text-text-primary">Siapa yang membalas</h2>
+            <p className="mt-0.5 text-sm text-text-secondary">Dari seluruh balasan ke pelanggan dalam {periodLabel}. Alur bot dan template tidak memakai kuota AI.</p>
             <div className="relative mx-auto mt-5 size-48">
               {data ? (
                 <Doughnut data={doughnutData} options={doughnutOptions} aria-label="Grafik porsi jawaban AI" role="img" />
@@ -481,16 +575,24 @@ export default function DashboardPage() {
                 </div>
               </div>
             </div>
-            <div className="mt-auto grid grid-cols-2 gap-3 pt-6">
-              <div className="rounded-2xl bg-accent-soft/70 p-3.5">
-                <p className="flex items-center gap-1.5 text-xs font-medium text-accent-strong"><Bot className="size-3.5" /> Pesan AI</p>
+            <div className="mt-auto grid grid-cols-3 gap-2 pt-6">
+              <div className="rounded-2xl bg-accent-soft/70 p-3">
+                <p className="flex items-center gap-1.5 text-xs font-medium text-accent-strong"><Sparkles className="size-3.5" /> AI</p>
                 <p className="mt-1 font-heading text-xl font-semibold text-accent-strong"><AnimatedNumber value={data?.serve.aiMessages ?? null} /></p>
               </div>
-              <div className="rounded-2xl bg-surface-tertiary p-3.5">
-                <p className="flex items-center gap-1.5 text-xs font-medium text-text-secondary"><MessagesSquare className="size-3.5" /> Total pesan</p>
-                <p className="mt-1 font-heading text-xl font-semibold text-text-primary"><AnimatedNumber value={data?.serve.totalMessages ?? null} /></p>
+              <div className="rounded-2xl bg-stage-serve-bg p-3">
+                <p className="flex items-center gap-1.5 text-xs font-medium text-stage-serve-fg"><Bot className="size-3.5" /> Bot tanpa AI</p>
+                <p className="mt-1 font-heading text-xl font-semibold text-stage-serve-fg"><AnimatedNumber value={data?.serve.botMessages ?? null} /></p>
+              </div>
+              <div className="rounded-2xl bg-warning-bg p-3">
+                <p className="flex items-center gap-1.5 text-xs font-medium text-warning-fg"><Headset className="size-3.5" /> CS</p>
+                <p className="mt-1 font-heading text-xl font-semibold text-warning-fg"><AnimatedNumber value={data?.serve.agentMessages ?? null} /></p>
               </div>
             </div>
+            <p className="mt-3 flex items-center gap-1.5 text-xs text-text-secondary">
+              <MessagesSquare className="size-3.5" />
+              {data ? `${numberFormat.format(replies)} balasan dari ${numberFormat.format(data.serve.totalMessages ?? 0)} pesan` : "Menunggu data"}
+            </p>
           </div>
         </Card>
       </section>
@@ -554,6 +656,110 @@ export default function DashboardPage() {
               <div className="mt-4 space-y-4">
                 <Meter label="Penerima" value={data?.retain.recipients ?? 0} max={data?.retain.recipients ?? 0} color={C.retain} />
                 <Meter label="Berkonversi" value={data?.retain.converted ?? 0} max={data?.retain.recipients ?? 0} color={C.accent} />
+              </div>
+            </div>
+          </Card>
+        </StaggerItem>
+      </Stagger>
+
+      <Stagger className="grid gap-5 lg:grid-cols-2">
+        <StaggerItem>
+          <Card className="h-full border border-border/80 shadow-soft">
+            <div className="p-5 md:p-6">
+              <div className="flex items-center justify-between">
+                <Pill tone="serve" dot>Layani</Pill>
+                <SmilePlus className="size-4 text-text-secondary" />
+              </div>
+              <h3 className="mt-3 font-heading text-base font-semibold">Kualitas layanan</h3>
+              <p className="text-sm text-text-secondary">Perasaan pelanggan sebelum dan sesudah dibantu, untuk percakapan dalam {periodLabel}.</p>
+              <div className="mt-4 grid gap-3 sm:grid-cols-2">
+                <StatBlock
+                  icon={<SmilePlus className="size-3.5" />}
+                  tone="success"
+                  label="Sentimen membaik"
+                  value={sentiment?.improvedPercent ?? null}
+                  suffix="%"
+                  detail={
+                    sentiment?.negativeStart
+                      ? `${sentiment.improved} dari ${sentiment.negativeStart} percakapan yang diawali kesal berakhir netral/puas`
+                      : "Belum ada percakapan yang diawali kesal"
+                  }
+                />
+                <StatBlock
+                  icon={<ThumbsUp className="size-3.5" />}
+                  tone="accent"
+                  label="Terbantu"
+                  value={csat?.helpedPercent ?? null}
+                  suffix="%"
+                  detail={csat?.answered ? `${csat.helped} dari ${csat.answered} jawaban pertanyaan kepuasan` : "Belum ada jawaban pertanyaan kepuasan"}
+                />
+                <StatBlock
+                  icon={<TrendingUp className="size-3.5" />}
+                  tone="warning"
+                  label="Prioritas tinggi"
+                  value={data ? data.serve.highPriority ?? 0 : null}
+                  detail="Percakapan berprioritas tinggi atau mendesak"
+                />
+                <StatBlock
+                  icon={<Headset className="size-3.5" />}
+                  tone="danger"
+                  label="Diserahkan karena kesal"
+                  value={data ? data.serve.upsetHandoffs ?? 0 : null}
+                  detail="Diserahkan otomatis ke CS karena pelanggan kesal"
+                />
+              </div>
+            </div>
+          </Card>
+        </StaggerItem>
+
+        <StaggerItem>
+          <Card className="h-full border border-border/80 shadow-soft">
+            <div className="p-5 md:p-6">
+              <div className="flex items-center justify-between">
+                <Pill tone="warning" dot>Proaktif</Pill>
+                <RadioTower className="size-4 text-text-secondary" />
+              </div>
+              <h3 className="mt-3 font-heading text-base font-semibold">Gangguan area</h3>
+              <p className="text-sm text-text-secondary">
+                {pro ? `${pro.activeIncidents} insiden aktif · ${pro.resolvedIncidents} selesai dalam ${periodLabel}` : "Insiden aktif dan selesai."}
+              </p>
+              <div className="mt-4 grid gap-3 sm:grid-cols-2">
+                <StatBlock
+                  icon={<BellRing className="size-3.5" />}
+                  tone="accent"
+                  label="Diberi tahu sebelum melapor"
+                  value={pro ? pro.notifiedBeforeReport : null}
+                  detail={pro ? `dari ${pro.notified} pelanggan terdampak yang diberi tahu` : "Menunggu data"}
+                />
+                <StatBlock
+                  icon={<TicketCheck className="size-3.5" />}
+                  tone="success"
+                  label={
+                    <>
+                      Laporan tak perlu dibuat <span className="font-semibold text-warning-fg">(perkiraan)</span>
+                    </>
+                  }
+                  extra={
+                    <InfoTip
+                      id="avoided-reports-tip"
+                      text="Perkiraan: pelanggan yang diberi tahu sebelum melapor, lalu tidak membuat tiket atau pesan laporan gangguan sejak pemberitahuan sampai insiden pulih. Belum tentu semuanya akan melapor tanpa pemberitahuan."
+                    />
+                  }
+                  value={pro ? pro.avoidedReportsEstimate : null}
+                  detail="Pelanggan terdampak yang tidak perlu menghubungi CS"
+                />
+              </div>
+              <div className="mt-4">
+                <p className="mb-2 text-xs font-medium text-text-secondary">Hasil follow-up setelah pulih</p>
+                {pro && pro.followUpSent > 0 ? (
+                  <div className="space-y-3">
+                    <Meter label="Sudah lancar" value={pro.followUpOk} max={pro.followUpSent} color={C.accent} />
+                    <Meter label="Masih bermasalah" value={pro.followUpDown} max={pro.followUpSent} color="#d9634f" />
+                    <Meter label="Belum menjawab" value={pro.followUpNoAnswer} max={pro.followUpSent} color={C.tick} />
+                  </div>
+                ) : (
+                  <p className="text-sm text-text-secondary">Belum ada follow-up pada periode ini.</p>
+                )}
               </div>
             </div>
           </Card>

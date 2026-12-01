@@ -33,7 +33,9 @@ import {
   PRIORITY,
   rupiah,
   SENTIMENT,
+  SENDER_HINT,
   SENDER_LABEL,
+  senderLabel,
   STAGE,
   SUBSCRIPTION_STATUS,
   timeAgo,
@@ -135,7 +137,7 @@ function MessageBubble({ message }: { message: ChatMessage }) {
         <p className={`mb-1 flex items-center gap-1.5 text-[11px] font-semibold text-text-secondary ${fromCustomer ? "" : "justify-end"}`}>
           {message.sender === "AI" && <Sparkles className="size-3 text-accent" />}
           {message.sender === "BOT" && <Bot className="size-3" />}
-          {SENDER_LABEL[message.sender] ?? message.sender}
+          <span title={SENDER_HINT[message.sender]}>{senderLabel(message)}</span>
           {message.createdAt && <span className="font-normal opacity-70">· {clock(message.createdAt)}</span>}
         </p>
         <div

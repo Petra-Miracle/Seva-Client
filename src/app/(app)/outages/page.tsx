@@ -11,6 +11,8 @@ import PageHeader from "@/components/ui/PageHeader";
 import Pill from "@/components/ui/Pill";
 import { FadeIn, Stagger, StaggerItem } from "@/components/ui/motion";
 import { EmptyState, ErrorBanner, SkeletonRows } from "@/components/ui/States";
+import ConfirmDialog from "@/components/ui/ConfirmDialog";
+import { useChannelEvents } from "@/lib/realtime";
 
 type Area = { village: string; district: string | null; city: string | null; activeCustomers: number };
 
@@ -57,6 +59,7 @@ function Outages({ partnerId }: { partnerId: string }) {
   const [areaQuery, setAreaQuery] = useState("");
   const [saving, setSaving] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
+  const [confirm, setConfirm] = useState<{ incident: Incident; action: "notify" | "resolve" } | null>(null);
 
   const load = useCallback(() => {
     if (!partnerId) return;
@@ -72,6 +75,8 @@ function Outages({ partnerId }: { partnerId: string }) {
 
   useEffect(load, [load]);
   useInterval(load, 10000);
+  // Realtime progress while notices go out, and follow-up answers as customers press them.
+  useChannelEvents(partnerId ? `partner-${partnerId}-outages` : null, ["outage:created", "outage:progress", "outage:resolved"], load);
 
   const affected = useMemo(
     () => (areas ?? []).filter((a) => form.villages.includes(a.village)).reduce((sum, a) => sum + a.activeCustomers, 0),
@@ -129,6 +134,7 @@ function Outages({ partnerId }: { partnerId: string }) {
       toast.danger(action === "notify" ? "Pemberitahuan gagal dikirim" : "Insiden gagal ditandai pulih", { description: errorMessage(cause, "Coba lagi sebentar.") });
     } finally {
       setBusy(null);
+      setConfirm(null);
     }
   };
 
@@ -240,7 +246,7 @@ function Outages({ partnerId }: { partnerId: string }) {
           <Stagger className="space-y-4">
             {active.map((i) => (
               <StaggerItem key={i.id}>
-                <IncidentCard incident={i} busy={busy} onAct={act} />
+                <IncidentCard incident={i} busy={busy} onAct={(incident, action) => setConfirm({ incident, action })} />
               </StaggerItem>
             ))}
           </Stagger>
@@ -250,13 +256,35 @@ function Outages({ partnerId }: { partnerId: string }) {
               <h2 className="pt-2 font-heading text-base font-semibold">Riwayat</h2>
               <div className="space-y-3">
                 {resolved.map((i) => (
-                  <IncidentCard key={i.id} incident={i} busy={busy} onAct={act} />
+                  <IncidentCard key={i.id} incident={i} busy={busy} onAct={(incident, action) => setConfirm({ incident, action })} />
                 ))}
               </div>
             </>
           )}
         </div>
       </div>
+
+      <ConfirmDialog
+        open={!!confirm}
+        busy={!!busy}
+        title={confirm?.action === "notify" ? "Kirim pemberitahuan gangguan?" : "Tandai insiden sudah pulih?"}
+        description={
+          confirm?.action === "notify" ? (
+            <>
+              Pesan pemberitahuan akan dikirim ke <strong className="text-text-primary">{Math.max(0, confirm.incident.affected - confirm.incident.notified)} pelanggan aktif</strong> di{" "}
+              {confirm.incident.villages.join(", ")}. Pesan yang sudah terkirim tidak bisa ditarik.
+            </>
+          ) : confirm ? (
+            <>
+              Status menjadi pulih, tiket terkait ditutup, dan pertanyaan &quot;Internetnya sudah lancar?&quot; dikirim ke{" "}
+              <strong className="text-text-primary">{confirm.incident.notified} pelanggan yang diberi tahu</strong> serta pelanggan yang melapor.
+            </>
+          ) : null
+        }
+        confirmLabel={confirm?.action === "notify" ? "Kirim pemberitahuan" : "Tandai pulih"}
+        onConfirm={() => confirm && act(confirm.incident, confirm.action)}
+        onCancel={() => setConfirm(null)}
+      />
     </div>
   );
 }
