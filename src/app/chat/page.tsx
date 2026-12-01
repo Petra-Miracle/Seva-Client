@@ -655,6 +655,7 @@ function Chat() {
                 <input
                   ref={fileRef}
                   type="file"
+                  suppressHydrationWarning
                   accept="image/*,audio/*"
                   className="hidden"
                   onChange={(event) => {
@@ -674,6 +675,8 @@ function Chat() {
                   <Input
                     ref={inputRef}
                     aria-label="Tulis pesan"
+                    // Browser autofill extensions (e.g. Edge) add attributes like fdprocessedid before React hydrates.
+                    suppressHydrationWarning
                     value={text}
                     onChange={(event) => setText(event.target.value)}
                     placeholder={status === "BOT" ? "Tulis pesan untuk SevaAI…" : "Tulis pesan untuk tim CS…"}
