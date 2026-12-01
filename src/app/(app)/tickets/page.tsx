@@ -21,6 +21,7 @@ type TicketRow = {
   createdAt: string;
   resolvedAt?: string | null;
   customer?: { id: string; name: string; phone: string };
+  incident?: { id: string; title: string; status: string } | null;
 };
 
 type Filter = "ACTIVE" | "OPEN" | "IN_PROGRESS" | "DONE" | "ALL";
@@ -218,7 +219,10 @@ function Tickets({ partnerId }: { partnerId: string }) {
                               </div>
                             </div>
                           </td>
-                          <td className="px-5 py-3.5 text-text-primary">{TICKET_CATEGORY[t.category] ?? t.category}</td>
+                          <td className="px-5 py-3.5 text-text-primary">
+                            {TICKET_CATEGORY[t.category] ?? t.category}
+                            {t.incident && <p className="mt-0.5" title={t.incident.title}><Pill tone="warning" size="xs">Gangguan area</Pill></p>}
+                          </td>
                           <td className="px-5 py-3.5"><Pill tone={pr.tone} size="xs">{pr.label}</Pill></td>
                           <td className="px-5 py-3.5"><Pill tone={st.tone} size="xs" dot>{st.label}</Pill></td>
                           <td className="px-5 py-3.5 text-right"><ActionButton ticket={t} /></td>
@@ -242,6 +246,7 @@ function Tickets({ partnerId }: { partnerId: string }) {
                         <p className="font-mono text-[13px] font-semibold">#{t.id.slice(-6).toUpperCase()}</p>
                         <p className="text-sm font-medium">{t.customer?.name}</p>
                         <p className="text-xs text-text-secondary">{TICKET_CATEGORY[t.category] ?? t.category} · {timeAgo(t.createdAt)}</p>
+                        {t.incident && <Pill tone="warning" size="xs" className="mt-1">Gangguan area</Pill>}
                       </div>
                       <Pill tone={st.tone} size="xs" dot>{st.label}</Pill>
                     </div>

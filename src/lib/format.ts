@@ -47,6 +47,19 @@ export const CONVERSATION_STATUS: Record<string, { label: string; tone: Tone }> 
   CLOSED: { label: "Selesai", tone: "success" },
 };
 
+/** Customer mood, always shown as text (not only colour). */
+export const SENTIMENT: Record<string, { label: string; tone: Tone }> = {
+  NEGATIVE: { label: "Kesal", tone: "danger" },
+  NEUTRAL: { label: "Netral", tone: "neutral" },
+  POSITIVE: { label: "Puas", tone: "success" },
+};
+
+export const PRIORITY: Record<string, { label: string; tone: Tone; rank: number }> = {
+  URGENT: { label: "Prioritas mendesak", tone: "danger", rank: 2 },
+  HIGH: { label: "Prioritas tinggi", tone: "warning", rank: 1 },
+  NORMAL: { label: "Normal", tone: "neutral", rank: 0 },
+};
+
 export const TICKET_STATUS: Record<string, { label: string; tone: Tone }> = {
   OPEN: { label: "Terbuka", tone: "danger" },
   IN_PROGRESS: { label: "Diproses", tone: "warning" },

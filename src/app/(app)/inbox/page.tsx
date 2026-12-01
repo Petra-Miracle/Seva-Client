@@ -30,7 +30,9 @@ import {
   initials,
   INVOICE_STATUS,
   LIFECYCLE,
+  PRIORITY,
   rupiah,
+  SENTIMENT,
   SENDER_LABEL,
   STAGE,
   SUBSCRIPTION_STATUS,
@@ -62,10 +64,16 @@ type Conversation = {
   status: string;
   stage: string;
   handoffReason?: string | null;
+  summary?: string | null;
+  priority?: "NORMAL" | "HIGH" | "URGENT";
+  sentimentEnd?: "POSITIVE" | "NEUTRAL" | "NEGATIVE" | null;
+  satisfied?: boolean | null;
   createdAt: string;
   customer?: Customer;
   messages?: ChatMessage[];
 };
+
+const HANDOFF_REASON: Record<string, string> = { PELANGGAN_KESAL: "Pelanggan kesal" };
 
 type Filter = "ALL" | "NEEDS_HUMAN" | "HUMAN" | "BOT" | "CLOSED";
 
@@ -222,7 +230,10 @@ function Inbox({ partnerId }: { partnerId: string }) {
       .filter((c) => filter === "ALL" || c.status === filter)
       .filter((c) => !q || c.customer?.name?.toLowerCase().includes(q) || c.customer?.phone?.includes(q) || c.messages?.[0]?.content?.toLowerCase().includes(q))
       .sort((a, b) => {
-        // Waiting-for-CS first, then newest activity.
+        // Priority first (urgent, high, normal), then waiting-for-CS, then newest activity.
+        const rank = (c: Conversation) => PRIORITY[c.priority ?? "NORMAL"]?.rank ?? 0;
+        const byPriority = rank(b) - rank(a);
+        if (byPriority) return byPriority;
         const urgent = Number(b.status === "NEEDS_HUMAN") - Number(a.status === "NEEDS_HUMAN");
         if (urgent) return urgent;
         const at = (c: Conversation) => new Date(c.messages?.[0]?.createdAt || c.createdAt).getTime();
@@ -357,6 +368,8 @@ function Inbox({ partnerId }: { partnerId: string }) {
                       {last ? `${last.sender === "CUSTOMER" ? "" : `${SENDER_LABEL[last.sender] ?? last.sender}: `}${last.content}` : "Belum ada pesan"}
                     </p>
                     <div className="mt-2 flex flex-wrap gap-1.5">
+                      {c.priority && c.priority !== "NORMAL" && <Pill tone={PRIORITY[c.priority].tone} size="xs">{PRIORITY[c.priority].label}</Pill>}
+                      {c.sentimentEnd && <Pill tone={SENTIMENT[c.sentimentEnd].tone} size="xs">{SENTIMENT[c.sentimentEnd].label}</Pill>}
                       {st && <Pill tone={st.tone} size="xs">{st.label}</Pill>}
                       {s && <Pill tone={s.tone} size="xs" dot={c.status === "NEEDS_HUMAN"}>{s.label}</Pill>}
                     </div>
@@ -388,8 +401,11 @@ function Inbox({ partnerId }: { partnerId: string }) {
                 <div className="min-w-0">
                   <p className="truncate font-semibold text-text-primary">{customer?.name}</p>
                   <div className="mt-1 flex flex-wrap gap-1.5">
+                    {detail.priority && detail.priority !== "NORMAL" && <Pill tone={PRIORITY[detail.priority].tone} size="xs">{PRIORITY[detail.priority].label}</Pill>}
+                    {detail.sentimentEnd && <Pill tone={SENTIMENT[detail.sentimentEnd].tone} size="xs">{SENTIMENT[detail.sentimentEnd].label}</Pill>}
                     {stage && <Pill tone={stage.tone} size="xs">{stage.label}</Pill>}
                     {status && <Pill tone={status.tone} size="xs" dot>{status.label}</Pill>}
+                    {detail.satisfied != null && <Pill tone={detail.satisfied ? "success" : "warning"} size="xs">{detail.satisfied ? "Terbantu" : "Belum terbantu"}</Pill>}
                   </div>
                 </div>
               </div>
@@ -418,9 +434,15 @@ function Inbox({ partnerId }: { partnerId: string }) {
                 >
                   <div className="mx-4 mt-3 flex items-start gap-3 rounded-xl border border-warning-fg/15 bg-warning-bg/80 px-4 py-3 md:mx-5">
                     <AlertTriangle className="mt-0.5 size-4 shrink-0 text-warning-fg" />
-                    <div className="text-sm">
+                    <div className="min-w-0 text-sm">
                       <p className="font-semibold text-warning-fg">Bot menyerahkan percakapan ini</p>
-                      <p className="text-text-secondary">Alasan: {detail.handoffReason}</p>
+                      <p className="text-text-secondary">Alasan: {HANDOFF_REASON[detail.handoffReason] ?? detail.handoffReason}</p>
+                      {detail.summary && (
+                        <details className="mt-1.5">
+                          <summary className="cursor-pointer text-xs font-semibold text-warning-fg">Ringkasan otomatis</summary>
+                          <p className="mt-1 whitespace-pre-line text-xs leading-5 text-text-secondary">{detail.summary}</p>
+                        </details>
+                      )}
                     </div>
                   </div>
                 </motion.div>

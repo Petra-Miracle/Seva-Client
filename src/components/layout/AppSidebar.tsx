@@ -13,6 +13,7 @@ import {
   Megaphone,
   Menu,
   MessageCircle,
+  RadioTower,
   RefreshCw,
   Ticket,
   X,
@@ -27,6 +28,7 @@ const nav = [
   { href: "/dashboard", label: "Ringkasan", hint: "Metrik & tren", icon: LayoutDashboard },
   { href: "/inbox", label: "Inbox", hint: "Percakapan masuk", icon: Inbox },
   { href: "/tickets", label: "Tiket", hint: "Keluhan pelanggan", icon: Ticket },
+  { href: "/outages", label: "Gangguan area", hint: "Beri tahu sebelum lapor", icon: RadioTower },
   { href: "/campaigns", label: "Kampanye", hint: "Segmen & penawaran", icon: Megaphone },
   { href: "/knowledge", label: "Knowledge", hint: "FAQ & paket", icon: BookOpen },
 ];

@@ -202,7 +202,8 @@ function Knowledge({ partnerId }: { partnerId: string }) {
                             <span className="grid size-8 place-items-center rounded-lg bg-stage-serve-bg text-stage-serve-fg"><Wrench className="size-4" /></span>
                             Biaya pasang <span className="font-semibold">{rupiah(p.installFee)}</span>
                           </li>
-                          {p.contractMonths != null && (
+                          {/* 0 = not stated by the source (public partner data), so hide instead of "Kontrak 0 bulan" */}
+                          {p.contractMonths != null && p.contractMonths > 0 && (
                             <li className="flex items-center gap-3">
                               <span className="grid size-8 place-items-center rounded-lg bg-stage-retain-bg text-stage-retain-fg"><CalendarRange className="size-4" /></span>
                               Kontrak <span className="font-semibold">{p.contractMonths} bulan</span>
