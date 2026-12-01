@@ -44,7 +44,9 @@ function localInput(d: Date) {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
 }
 
-const emptyForm = () => ({ title: "", description: "", villages: [] as string[], startedAt: localInput(new Date()), estimatedRestoreAt: "" });
+// startedAt stays empty ("sekarang") so nothing reads the clock while the page is prerendered (Cache Components);
+// the backend uses the current time when it is omitted.
+const emptyForm = () => ({ title: "", description: "", villages: [] as string[], startedAt: "", estimatedRestoreAt: "" });
 
 export default function OutagesPage() {
   const { partnerId } = usePartner();
@@ -90,7 +92,7 @@ function Outages({ partnerId }: { partnerId: string }) {
   const toggle = (village: string) =>
     setForm((f) => ({ ...f, villages: f.villages.includes(village) ? f.villages.filter((v) => v !== village) : [...f.villages, village] }));
 
-  const canSave = form.title.trim().length >= 3 && form.villages.length > 0 && !!form.startedAt;
+  const canSave = form.title.trim().length >= 3 && form.villages.length > 0;
 
   const create = async () => {
     if (!canSave) return;
@@ -103,7 +105,7 @@ function Outages({ partnerId }: { partnerId: string }) {
           title: form.title.trim(),
           description: form.description.trim() || null,
           villages: form.villages,
-          startedAt: new Date(form.startedAt).toISOString(),
+          ...(form.startedAt ? { startedAt: new Date(form.startedAt).toISOString() } : {}),
           estimatedRestoreAt: form.estimatedRestoreAt ? new Date(form.estimatedRestoreAt).toISOString() : null,
         }),
       });
@@ -173,8 +175,13 @@ function Outages({ partnerId }: { partnerId: string }) {
               </TextField>
               <div className="grid gap-4 sm:grid-cols-2">
                 <div className="flex flex-col gap-1">
-                  <label htmlFor="outage-start" className="text-sm font-medium">Mulai sejak</label>
-                  <Input id="outage-start" type="datetime-local" value={form.startedAt} onChange={(e) => setForm((f) => ({ ...f, startedAt: e.target.value }))} />
+                  <label htmlFor="outage-start" className="text-sm font-medium">Mulai sejak (kosongkan = sekarang)</label>
+                  <div className="flex gap-2">
+                    <Input id="outage-start" type="datetime-local" value={form.startedAt} onChange={(e) => setForm((f) => ({ ...f, startedAt: e.target.value }))} className="min-w-0 flex-1" />
+                    <Button size="sm" variant="secondary" className="h-auto shrink-0" onPress={() => setForm((f) => ({ ...f, startedAt: localInput(new Date()) }))}>
+                      Isi jam sekarang
+                    </Button>
+                  </div>
                 </div>
                 <div className="flex flex-col gap-1">
                   <label htmlFor="outage-restore" className="text-sm font-medium">Estimasi pulih (opsional)</label>
