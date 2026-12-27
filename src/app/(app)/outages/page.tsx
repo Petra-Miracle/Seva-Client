@@ -156,11 +156,11 @@ function Outages({ partnerId }: { partnerId: string }) {
       <div className="grid gap-5 xl:grid-cols-[1fr_1.15fr]">
         {/* Create incident */}
         <FadeIn>
-          <Card className="border border-border/80 p-0 shadow-soft">
+          <Card className="border border-border p-0 shadow-soft">
             <div className="flex items-center gap-3 border-b border-border px-5 py-4">
               <span className="grid size-9 place-items-center rounded-xl bg-accent text-white"><Plus className="size-4" /></span>
               <div>
-                <h2 className="font-heading text-base font-semibold">Insiden baru</h2>
+                <h2 className="font-heading text-base font-medium">Insiden baru</h2>
                 <p className="text-xs text-text-secondary">Pilih kelurahan terdampak dan perkiraan waktu pulih.</p>
               </div>
             </div>
@@ -209,8 +209,8 @@ function Outages({ partnerId }: { partnerId: string }) {
                           type="button"
                           aria-pressed={on}
                           onClick={() => toggle(a.village)}
-                          className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium ring-1 ring-inset outline-none transition-colors focus-visible:ring-2 focus-visible:ring-accent ${
-                            on ? "bg-accent text-white ring-accent" : "bg-surface-secondary text-text-primary ring-border hover:bg-accent-soft"
+                          className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium ring-1 ring-inset outline-none transition-colors focus-visible:ring-2 focus-visible:ring-accent ${
+                            on ? "bg-accent text-white ring-accent" : "bg-surface text-text-primary ring-border hover:bg-surface-tertiary"
                           }`}
                         >
                           {on ? <CheckCircle2 className="size-3.5" /> : <MapPin className="size-3.5 text-text-secondary" />}
@@ -223,7 +223,7 @@ function Outages({ partnerId }: { partnerId: string }) {
                 )}
               </fieldset>
 
-              <div className="flex flex-col gap-3 rounded-2xl border border-dashed border-border bg-surface-secondary/70 p-4 sm:flex-row sm:items-center sm:justify-between">
+              <div className="flex flex-col gap-3 rounded-xl border border-dashed border-border bg-surface-secondary p-4 sm:flex-row sm:items-center sm:justify-between">
                 <p className="flex items-center gap-2 text-sm" aria-live="polite">
                   <Users className="size-4 text-text-secondary" />
                   <span>
@@ -241,12 +241,12 @@ function Outages({ partnerId }: { partnerId: string }) {
 
         {/* Incidents */}
         <div className="space-y-4">
-          <h2 className="flex items-center gap-2 font-heading text-base font-semibold">
+          <h2 className="flex items-center gap-2 font-heading text-base font-medium">
             Insiden aktif <Pill tone={active.length ? "danger" : "neutral"} size="xs">{active.length}</Pill>
           </h2>
           {!incidents && !error && <SkeletonRows rows={3} />}
           {incidents && active.length === 0 && (
-            <Card className="border border-border/80 p-0 shadow-soft">
+            <Card className="border border-border p-0 shadow-soft">
               <EmptyState icon={<RadioTower className="size-6" />} title="Tidak ada gangguan aktif" description="Buat insiden saat ada gangguan jaringan di suatu area." />
             </Card>
           )}
@@ -260,7 +260,7 @@ function Outages({ partnerId }: { partnerId: string }) {
 
           {resolved.length > 0 && (
             <>
-              <h2 className="pt-2 font-heading text-base font-semibold">Riwayat</h2>
+              <h2 className="pt-2 font-heading text-base font-medium">Riwayat</h2>
               <div className="space-y-3">
                 {resolved.map((i) => (
                   <IncidentCard key={i.id} incident={i} busy={busy} onAct={(incident, action) => setConfirm({ incident, action })} />
@@ -299,8 +299,8 @@ function Outages({ partnerId }: { partnerId: string }) {
 function Stat({ icon, label, value, hint }: { icon: React.ReactNode; label: string; value: React.ReactNode; hint?: string }) {
   return (
     <div className="rounded-xl bg-surface-secondary/80 px-3 py-2.5" title={hint}>
-      <p className="flex items-center gap-1.5 text-[11px] font-medium text-text-secondary">{icon}{label}</p>
-      <p className="mt-0.5 font-heading text-lg font-semibold leading-tight">{value}</p>
+      <p className="flex items-center gap-1.5 text-xs text-text-secondary">{icon}{label}</p>
+      <p className="mt-0.5 font-heading text-lg font-medium leading-tight tabular-nums">{value}</p>
     </div>
   );
 }
@@ -309,13 +309,13 @@ function IncidentCard({ incident: i, busy, onAct }: { incident: Incident; busy: 
   const isActive = i.status === "ACTIVE";
   const pending = Math.max(0, i.affected - i.notified);
   return (
-    <Card className={`border p-0 shadow-soft ${isActive ? "border-danger-fg/20" : "border-border/80"}`}>
+    <Card className={`border p-0 shadow-soft ${isActive ? "border-danger-fg/20" : "border-border"}`}>
       <div className="space-y-4 p-5">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
               <Pill tone={isActive ? "danger" : "success"} size="xs" dot pulse={isActive}>{isActive ? "Aktif" : "Pulih"}</Pill>
-              <h3 className="font-heading text-[15px] font-semibold">{i.title}</h3>
+              <h3 className="font-heading text-base font-medium">{i.title}</h3>
             </div>
             <p className="mt-1 text-xs text-text-secondary">
               {i.villages.join(", ")} · sejak {fmt(i.startedAt)}

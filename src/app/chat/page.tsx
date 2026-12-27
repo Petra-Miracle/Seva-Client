@@ -9,6 +9,7 @@ import {
   ArrowUp,
   Bot,
   Check,
+  ChevronRight,
   CircleHelp,
   Headset,
   Mic,
@@ -43,10 +44,10 @@ const profiles = [
 type Suggestion = { label: string; detail: string; icon: React.ReactNode; tone: string; send?: string; action?: ChatAction };
 
 const suggestions: Suggestion[] = [
-  { label: "Pasang internet baru", detail: "Cek cakupan & pilih paket", icon: <Rocket className="size-5" />, tone: "bg-accent-soft text-accent", action: { button: "menu", label: "Saya mau pasang internet baru" } },
-  { label: "Cek tagihan", detail: "Lihat tagihan terbaru", icon: <ReceiptText className="size-5" />, tone: "bg-stage-serve-bg text-stage-serve-fg", send: "Cek tagihan saya" },
-  { label: "Lapor gangguan", detail: "Internet lambat atau mati", icon: <Wifi className="size-5" />, tone: "bg-warning-bg text-warning-fg", send: "Internet saya gangguan, tidak bisa connect" },
-  { label: "Tanya lainnya", detail: "Tulis pertanyaan sendiri", icon: <CircleHelp className="size-5" />, tone: "bg-stage-retain-bg text-stage-retain-fg" },
+  { label: "Pasang internet baru", detail: "Cek cakupan & pilih paket", icon: <Rocket className="size-4" />, tone: "bg-surface-tertiary text-text-secondary", action: { button: "menu", label: "Saya mau pasang internet baru" } },
+  { label: "Cek tagihan", detail: "Lihat tagihan terbaru", icon: <ReceiptText className="size-4" />, tone: "bg-surface-tertiary text-text-secondary", send: "Cek tagihan saya" },
+  { label: "Lapor gangguan", detail: "Internet lambat atau mati", icon: <Wifi className="size-4" />, tone: "bg-surface-tertiary text-text-secondary", send: "Internet saya gangguan, tidak bisa connect" },
+  { label: "Tanya lainnya", detail: "Tulis pertanyaan sendiri", icon: <CircleHelp className="size-4" />, tone: "bg-surface-tertiary text-text-secondary" },
 ];
 
 /**
@@ -98,7 +99,7 @@ function BotAvatar({ sender }: { sender: string }) {
     );
   }
   return (
-    <Avatar size="sm" className="mb-5 shrink-0 bg-gradient-to-br from-mint to-mint-strong text-ink">
+    <Avatar size="sm" className="mb-5 shrink-0 bg-ink text-mint-strong">
       <AvatarFallback>{sender === "AI" ? <Sparkles className="size-4" /> : <Bot className="size-4" />}</AvatarFallback>
     </Avatar>
   );
@@ -331,19 +332,18 @@ function Chat() {
   return (
     <div className="flex h-dvh overflow-hidden">
       {/* Sidebar */}
-      <aside className="relative hidden w-[290px] shrink-0 flex-col overflow-hidden bg-ink text-white lg:flex">
-        <div aria-hidden className="pointer-events-none absolute -left-24 -top-24 size-72 rounded-full bg-mint-strong/20 blur-3xl" />
-        <div className="relative flex items-center gap-3 px-6 pb-6 pt-6">
-          <Logo />
+      <aside className="hidden w-72 shrink-0 flex-col overflow-hidden bg-ink text-white lg:flex">
+        <div className="flex h-16 items-center px-5">
+          <Logo tone="dark" />
         </div>
 
-        <div className="relative space-y-3 px-4">
-          <Link href="/dashboard" className="flex items-center gap-2 rounded-xl px-3 py-2 text-sm text-white/65 transition hover:bg-white/[0.07] hover:text-white">
-            <ArrowLeft className="size-4" />
+        <div className="space-y-3 px-3">
+          <Link href="/dashboard" className="flex h-9 items-center gap-2.5 rounded-lg px-2.5 text-sm text-white/60 transition-colors hover:bg-white/[0.04] hover:text-white">
+            <ArrowLeft className="size-4 text-white/45" strokeWidth={1.75} />
             Kembali ke konsol
           </Link>
           <Button
-            className="h-11 w-full rounded-xl bg-mint font-semibold text-ink shadow-[0_10px_24px_-10px_rgba(143,228,204,0.9)] hover:bg-white"
+            className="h-10 w-full rounded-lg bg-white/[0.92] font-medium text-ink hover:bg-white"
             onPress={() => void createSession(profile)}
             isDisabled={creatingSession || !partnerId}
           >
@@ -352,8 +352,8 @@ function Chat() {
           </Button>
         </div>
 
-        <div className="relative mt-7 px-4">
-          <p className="mb-2 px-2 text-[10px] font-bold uppercase tracking-[0.18em] text-white/40">Mitra</p>
+        <div className="mt-6 px-3">
+          <p className="mb-2 px-2.5 text-xs text-white/40">Mitra</p>
           <AppSelect
             ariaLabel="Pilih mitra"
             items={partners.map((p) => ({ id: p.id, label: p.name }))}
@@ -366,9 +366,9 @@ function Chat() {
           />
         </div>
 
-        <div className="relative mt-6 px-4">
-          <p className="mb-2 px-2 text-[10px] font-bold uppercase tracking-[0.18em] text-white/40">Simulasikan sebagai</p>
-          <div className="space-y-1">
+        <div className="mt-6 px-3">
+          <p className="mb-2 px-2.5 text-xs text-white/40">Simulasikan sebagai</p>
+          <div className="space-y-0.5">
             {profiles.map((item) => {
               const active = profile === item.id;
               return (
@@ -378,13 +378,13 @@ function Chat() {
                   aria-pressed={active}
                   onClick={() => void createSession(item.id)}
                   disabled={creatingSession || !partnerId}
-                  className="relative flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left transition disabled:opacity-50"
+                  className="relative flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left transition-colors hover:bg-white/[0.04] disabled:opacity-50"
                 >
-                  {active && <motion.span layoutId="profile-pill" className="absolute inset-0 rounded-xl bg-white/10 ring-1 ring-inset ring-white/10" />}
-                  <span className={`relative size-2 rounded-full ${active ? "bg-mint-strong shadow-[0_0_10px_2px_rgba(143,228,204,0.6)]" : "bg-white/25"}`} />
+                  {active && <motion.span layoutId="profile-pill" className="absolute inset-0 rounded-lg bg-white/[0.08] ring-1 ring-inset ring-white/[0.06]" transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }} />}
+                  <span className={`relative size-1.5 shrink-0 rounded-full ${active ? "bg-mint-strong ring-[3px] ring-mint-strong/20" : "bg-white/25"}`} />
                   <span className="relative">
-                    <span className={`block text-sm ${active ? "font-semibold text-white" : "text-white/70"}`}>{item.label}</span>
-                    <span className="block text-[11px] text-white/40">{item.hint}</span>
+                    <span className={`block text-sm ${active ? "text-white" : "text-white/70"}`}>{item.label}</span>
+                    <span className="block text-xs text-white/40">{item.hint}</span>
                   </span>
                 </button>
               );
@@ -392,8 +392,8 @@ function Chat() {
           </div>
         </div>
 
-        <div className="relative mt-6 flex min-h-0 flex-1 flex-col px-4">
-          <p className="mb-2 px-2 text-[10px] font-bold uppercase tracking-[0.18em] text-white/40">Pesan Anda</p>
+        <div className="mt-6 flex min-h-0 flex-1 flex-col px-3">
+          <p className="mb-2 px-2.5 text-xs text-white/40">Pesan Anda</p>
           <div className="no-scrollbar space-y-0.5 overflow-y-auto">
             {customerMessages.slice(-8).reverse().map((message) => (
               <button
@@ -402,31 +402,29 @@ function Chat() {
                 onClick={() => jumpTo(message.id)}
                 title={message.content}
                 aria-label={`Lompat ke pesan: ${message.content}`}
-                className="block w-full truncate rounded-lg px-3 py-2 text-left text-xs text-white/60 transition hover:bg-white/[0.07] hover:text-white"
+                className="block w-full truncate rounded-lg px-2.5 py-2 text-left text-xs text-white/60 transition-colors hover:bg-white/[0.04] hover:text-white"
               >
                 {message.content}
               </button>
             ))}
-            {customerMessages.length === 0 && <p className="px-3 py-2 text-xs leading-5 text-white/35">Belum ada pesan di sesi ini.</p>}
+            {customerMessages.length === 0 && <p className="px-2.5 py-2 text-xs leading-5 text-white/40">Belum ada pesan di sesi ini.</p>}
           </div>
         </div>
 
-        <div className="relative m-4 rounded-2xl border border-white/10 bg-white/[0.05] p-4">
-          <p className="flex items-center gap-2 text-xs font-semibold text-white/80">
-            <span className="size-1.5 rounded-full bg-mint-strong" /> Data demo
-          </p>
-          <p className="mt-1 text-[11px] leading-4 text-white/45">Gunakan data fiktif. Foto & suara hanya diproses sementara, tidak disimpan.</p>
+        <div className="m-3 rounded-xl border border-white/[0.08] p-3">
+          <p className="text-xs font-medium text-white/80">Data demo</p>
+          <p className="mt-1 text-xs leading-5 text-white/45">Gunakan data fiktif. Foto & suara hanya diproses sementara, tidak disimpan.</p>
         </div>
       </aside>
 
       {/* Main */}
       <main className="flex min-w-0 flex-1 flex-col">
-        <header className="z-10 flex h-16 shrink-0 items-center gap-2.5 border-b border-border/80 bg-surface/95 px-3 backdrop-blur-xl md:px-8">
-          <Link href="/dashboard" aria-label="Kembali ke konsol" className="grid size-9 shrink-0 place-items-center rounded-xl text-text-secondary transition hover:bg-surface-tertiary lg:hidden">
-            <ArrowLeft className="size-5" />
+        <header className="z-10 flex h-16 shrink-0 items-center gap-2.5 border-b border-border/80 bg-surface/95 px-3 md:px-8">
+          <Link href="/dashboard" aria-label="Kembali ke konsol" className="grid size-9 shrink-0 place-items-center rounded-lg text-text-secondary transition-colors hover:bg-surface-tertiary lg:hidden">
+            <ArrowLeft className="size-4" />
           </Link>
-          <span className="relative grid size-10 shrink-0 place-items-center rounded-xl bg-gradient-to-br from-mint to-mint-strong text-ink">
-            <Sparkles className="size-5" />
+          <span className="relative grid size-9 shrink-0 place-items-center rounded-lg bg-ink text-mint-strong">
+            <Sparkles className="size-4" strokeWidth={1.75} />
             <span
               className={`absolute -bottom-0.5 -right-0.5 size-3 rounded-full border-2 border-white ${
                 status === "BOT" ? "bg-success" : status === "NEEDS_HUMAN" ? "bg-warning" : "bg-accent"
@@ -434,8 +432,8 @@ function Chat() {
             />
           </span>
           <div className="min-w-0 flex-1">
-            <p className="truncate text-sm font-semibold text-text-primary">{partnerName}</p>
-            <p className="truncate text-[11px] text-text-secondary sm:text-xs">{headerSubtitle}</p>
+            <p className="truncate text-sm font-medium text-text-primary">{partnerName}</p>
+            <p className="truncate text-xs text-text-secondary">{headerSubtitle}</p>
           </div>
           <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
             <div className="hidden sm:block">
@@ -443,7 +441,7 @@ function Chat() {
                 {statusInfo.label}
               </Pill>
             </div>
-            <span className="hidden rounded-full border border-border bg-white px-2.5 py-1 text-[11px] font-semibold text-text-secondary md:inline-flex">Data demo</span>
+            <span className="hidden text-xs text-text-secondary md:inline">Data demo</span>
             <Button
               isIconOnly
               size="sm"
@@ -461,15 +459,15 @@ function Chat() {
               aria-label="Pengaturan percakapan"
               aria-expanded={menuOpen}
               aria-controls="chat-settings"
-              className="grid size-9 shrink-0 place-items-center rounded-xl border border-border bg-surface text-text-secondary transition hover:bg-surface-tertiary hover:text-text-primary lg:hidden"
+              className="grid size-9 shrink-0 place-items-center rounded-lg border border-border bg-surface text-text-secondary transition-colors hover:bg-surface-tertiary hover:text-text-primary lg:hidden"
             >
-              <SlidersHorizontal className="size-[18px]" />
+              <SlidersHorizontal className="size-4" />
             </button>
           </div>
         </header>
 
         {partnerError && (
-          <div role="alert" className="mx-4 mt-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-danger-fg/15 bg-danger-bg/70 px-4 py-3 text-sm text-danger-fg md:mx-8">
+          <div role="alert" className="mx-4 mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-danger-fg/15 bg-danger-bg px-4 py-3 text-sm text-danger-fg md:mx-8">
             <span>Daftar mitra gagal dimuat: {partnerError}</span>
             <Button size="sm" variant="secondary" onPress={reloadPartners}>
               <RefreshCw className="size-3.5" /> Coba lagi
@@ -481,10 +479,10 @@ function Chat() {
           <div className="mx-auto flex min-h-full max-w-[820px] flex-col">
             {visibleMessages.length === 0 ? (
               <div className="my-auto w-full py-6">
-                <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.08 }} className="mx-auto max-w-[560px] text-center">
-                  <p className="mb-3 text-[11px] font-bold uppercase tracking-[0.2em] text-accent">Asisten virtual {partnerName}</p>
-                  <h1 className="font-heading text-[28px] font-semibold leading-tight tracking-tight sm:text-3xl md:text-[40px]">
-                    Halo, ada yang bisa <span className="text-gradient">kami bantu?</span>
+                <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }} className="mx-auto max-w-[560px] text-center">
+                  <p className="mb-3 text-sm text-text-secondary">Asisten virtual {partnerName}</p>
+                  <h1 className="font-heading text-[28px] font-medium leading-tight tracking-tight md:text-[40px]">
+                    Ada yang bisa kami bantu?
                   </h1>
                   <p className="mx-auto mt-3 max-w-md text-sm leading-6 text-text-secondary md:text-base">
                     Pilih topik di bawah atau tulis pertanyaan Anda sendiri.
@@ -495,21 +493,20 @@ function Chat() {
                     <motion.button
                       key={s.label}
                       type="button"
-                      initial={{ opacity: 0, y: 14 }}
+                      initial={{ opacity: 0, y: 8 }}
                       animate={{ opacity: 1, y: 0 }}
-                      transition={{ delay: 0.15 + index * 0.06 }}
-                      whileHover={{ y: -3 }}
-                      whileTap={{ scale: 0.98 }}
+                      transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1], delay: 0.08 + index * 0.04 }}
+                      whileTap={{ scale: 0.99 }}
                       onClick={() => pickSuggestion(s)}
                       disabled={!conversationId || sending}
-                      className="group flex items-center gap-4 rounded-2xl border border-border bg-white p-4 text-left shadow-soft transition-[border-color,box-shadow] hover:border-accent/30 hover:shadow-lift disabled:cursor-not-allowed disabled:opacity-60"
+                      className="group flex items-center gap-3 rounded-xl border border-border bg-white p-4 text-left transition-colors hover:border-text-secondary/30 hover:bg-surface-secondary disabled:cursor-not-allowed disabled:opacity-60"
                     >
-                      <span className={`grid size-11 shrink-0 place-items-center rounded-xl ${s.tone}`}>{s.icon}</span>
+                      <span className={`grid size-9 shrink-0 place-items-center rounded-lg ${s.tone}`}>{s.icon}</span>
                       <span className="min-w-0 flex-1">
-                        <span className="block text-sm font-semibold text-text-primary">{s.label}</span>
+                        <span className="block text-sm font-medium text-text-primary">{s.label}</span>
                         <span className="mt-0.5 block text-xs text-text-secondary">{s.detail}</span>
                       </span>
-                      <span className="text-text-secondary transition-transform group-hover:translate-x-1 group-hover:text-accent">→</span>
+                      <ChevronRight className="size-4 shrink-0 text-text-secondary transition-colors group-hover:text-text-primary" />
                     </motion.button>
                   ))}
                 </div>
@@ -541,9 +538,9 @@ function Chat() {
                       <motion.div
                         key={message.id}
                         layout="position"
-                        initial={{ opacity: 0, y: 12, scale: 0.97 }}
-                        animate={{ opacity: 1, y: 0, scale: 1 }}
-                        transition={{ type: "spring", stiffness: 380, damping: 30 }}
+                        initial={{ opacity: 0, y: 6 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        transition={{ duration: 0.25, ease: [0.22, 1, 0.36, 1] }}
                         id={`msg-${message.id}`}
                         style={{ originX: isCustomer ? 1 : 0 }}
                         className={`flex items-end gap-2.5 rounded-2xl transition-shadow ${isCustomer ? "justify-end" : "justify-start"} ${
@@ -555,7 +552,7 @@ function Chat() {
                           <div
                             className={`inline-block text-left text-sm leading-6 ${
                               isCustomer
-                                ? "rounded-bubble rounded-br-md bg-ink px-4 py-2.5 text-white shadow-[0_8px_20px_-10px_rgba(9,44,53,0.6)]"
+                                ? "rounded-bubble rounded-br-md bg-ink px-4 py-2.5 text-white"
                                 : message.sender === "AGENT"
                                   ? "rounded-bubble rounded-bl-md border border-ink/10 bg-white px-4 py-2.5 shadow-soft"
                                   : `rounded-bubble rounded-bl-md border border-border bg-white shadow-soft ${rich ? "p-3.5" : "px-4 py-2.5"}`
@@ -571,7 +568,7 @@ function Chat() {
                             {!isCustomer && (
                               <span
                                 title={SENDER_HINT[message.sender]}
-                                className={`inline-flex items-center gap-1 font-semibold ${message.sender === "AI" ? "text-accent" : message.sender === "AGENT" ? "text-ink" : ""}`}
+                                className={`inline-flex items-center gap-1 font-medium ${message.sender === "AI" ? "text-accent" : message.sender === "AGENT" ? "text-ink" : ""}`}
                               >
                                 {message.sender === "AI" ? <Sparkles className="size-3" /> : message.sender === "AGENT" ? <Headset className="size-3" /> : <Bot className="size-3" />}
                                 {senderLabel(message)}
@@ -590,7 +587,7 @@ function Chat() {
                   {sending && (
                     <motion.div key="typing" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className="flex items-end gap-2.5">
                       <BotAvatar sender="BOT" />
-                      <div className="mb-5 flex items-center gap-2.5 rounded-bubble rounded-bl-md border border-border bg-white px-4 py-3 shadow-soft" role="status" aria-live="polite">
+                      <div className="mb-5 flex items-center gap-2.5 rounded-bubble rounded-bl-md border border-border bg-white px-4 py-3" role="status" aria-live="polite">
                         <TypingDots />
                         <span className="text-xs text-text-secondary">SevaAI sedang {working}…</span>
                       </div>
@@ -601,7 +598,7 @@ function Chat() {
                 <AnimatePresence>
                   {status !== "BOT" && (
                     <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className="flex justify-center">
-                      <span className="inline-flex items-center gap-2 rounded-full border border-warning-fg/15 bg-warning-bg px-3 py-1.5 text-xs font-medium text-warning-fg">
+                      <span className="inline-flex items-center gap-2 rounded-lg border border-warning-fg/15 bg-warning-bg px-3 py-1.5 text-xs font-medium text-warning-fg">
                         <Headset className="size-3.5" />
                         {status === "NEEDS_HUMAN" ? "Menghubungkan ke tim CS… bot dijeda." : status === "HUMAN" ? "Anda sedang dilayani tim CS." : "Percakapan selesai."}
                       </span>
@@ -623,7 +620,7 @@ function Chat() {
                   initial={{ opacity: 0, y: 6 }}
                   animate={{ opacity: 1, y: 0 }}
                   exit={{ opacity: 0 }}
-                  className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-danger-fg/15 bg-danger-bg/80 px-3 py-2 text-xs text-danger-fg"
+                  className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-danger-fg/15 bg-danger-bg px-3 py-2 text-xs text-danger-fg"
                 >
                   <span>{error}</span>
                   {partnerError ? (
@@ -638,7 +635,7 @@ function Chat() {
             </AnimatePresence>
             <form
               onSubmit={submitMessage}
-              className="rounded-[22px] border border-border bg-white p-2 shadow-lift transition focus-within:border-accent/40 focus-within:ring-4 focus-within:ring-accent/10"
+              className="rounded-2xl border border-border bg-white p-2 shadow-soft transition-colors focus-within:border-accent/50 focus-within:ring-2 focus-within:ring-accent/15"
             >
               <div className="flex items-center gap-1.5">
                 <Button
@@ -650,7 +647,7 @@ function Chat() {
                   onPress={() => fileRef.current?.click()}
                   className="shrink-0 rounded-xl text-text-secondary"
                 >
-                  <Paperclip className="size-5" />
+                  <Paperclip className="size-4" />
                 </Button>
                 <input
                   ref={fileRef}
@@ -666,9 +663,7 @@ function Chat() {
                 />
                 {recording != null ? (
                   <div className="flex min-w-0 flex-1 items-center gap-2 px-2 text-sm text-danger-fg">
-                    <span className="relative size-2.5 rounded-full bg-danger">
-                      <span className="absolute inset-0 animate-ping rounded-full bg-danger opacity-60" />
-                    </span>
+                    <span className="size-2 rounded-full bg-danger ring-[3px] ring-danger/20" />
                     Merekam… {String(Math.floor(recording / 60)).padStart(2, "0")}:{String(recording % 60).padStart(2, "0")}
                   </div>
                 ) : (
@@ -693,7 +688,7 @@ function Chat() {
                   onPress={recording != null ? stopRecording : startRecording}
                   className={`shrink-0 rounded-xl ${recording != null ? "" : "text-text-secondary"}`}
                 >
-                  {recording != null ? <Square className="size-4 fill-current" /> : <Mic className="size-5" />}
+                  {recording != null ? <Square className="size-4 fill-current" /> : <Mic className="size-4" />}
                 </Button>
                 <motion.div whileTap={{ scale: 0.92 }}>
                   <Button
@@ -725,7 +720,7 @@ function Chat() {
             exit={{ opacity: 0 }}
             transition={{ duration: 0.2 }}
           >
-            <div className="absolute inset-0 bg-ink/50 backdrop-blur-sm" onClick={() => setMenuOpen(false)} aria-hidden="true" />
+            <div className="absolute inset-0 bg-ink/50" onClick={() => setMenuOpen(false)} aria-hidden="true" />
             <motion.div
               id="chat-settings"
               role="dialog"
@@ -740,7 +735,7 @@ function Chat() {
               <div className="mx-auto mb-4 h-1.5 w-10 rounded-full bg-border" />
               <div className="flex items-start justify-between gap-3">
                 <div>
-                  <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-accent">Pengaturan</p>
+                  <p className="text-xs text-text-secondary">Pengaturan</p>
                   <h2 className="mt-1 font-heading text-lg font-semibold text-text-primary">Percakapan</h2>
                   <p className="mt-0.5 text-xs text-text-secondary">Pilih mitra dan profil pelanggan untuk simulasi.</p>
                 </div>
@@ -749,14 +744,14 @@ function Chat() {
                   onClick={() => setMenuOpen(false)}
                   aria-label="Tutup pengaturan"
                   autoFocus
-                  className="grid size-9 shrink-0 place-items-center rounded-xl border border-border text-text-secondary transition hover:bg-surface-tertiary hover:text-text-primary"
+                  className="grid size-9 shrink-0 place-items-center rounded-lg border border-border text-text-secondary transition-colors hover:bg-surface-tertiary hover:text-text-primary"
                 >
                   <X className="size-4" />
                 </button>
               </div>
 
               <div className="mt-5 space-y-2">
-                <p className="text-xs font-semibold text-text-primary">Mitra</p>
+                <p className="text-xs font-medium text-text-primary">Mitra</p>
                 <AppSelect
                   ariaLabel="Pilih mitra"
                   items={partners.map((partner) => ({ id: partner.id, label: partner.name }))}
@@ -773,7 +768,7 @@ function Chat() {
               </div>
 
               <div className="mt-5">
-                <p className="text-xs font-semibold text-text-primary">Simulasikan sebagai</p>
+                <p className="text-xs font-medium text-text-primary">Simulasikan sebagai</p>
                 <div className="mt-2 space-y-2">
                   {profiles.map((item) => {
                     const active = profile === item.id;
@@ -787,15 +782,15 @@ function Chat() {
                           setMenuOpen(false);
                           void createSession(item.id);
                         }}
-                        className={`flex w-full items-center gap-3 rounded-2xl border p-3 text-left transition disabled:opacity-50 ${
+                        className={`flex w-full items-center gap-3 rounded-xl border p-3 text-left transition-colors disabled:opacity-50 ${
                           active ? "border-accent/30 bg-accent-soft/60" : "border-border bg-surface hover:bg-surface-secondary"
                         }`}
                       >
-                        <span className={`grid size-9 shrink-0 place-items-center rounded-xl ${active ? "bg-accent text-white" : "bg-surface-tertiary text-text-secondary"}`}>
+                        <span className={`grid size-8 shrink-0 place-items-center rounded-lg ${active ? "bg-accent text-white" : "bg-surface-tertiary text-text-secondary"}`}>
                           {active ? <Check className="size-4" /> : <UserRound className="size-4" />}
                         </span>
                         <span className="min-w-0 flex-1">
-                          <span className="block text-sm font-semibold text-text-primary">{item.label}</span>
+                          <span className="block text-sm font-medium text-text-primary">{item.label}</span>
                           <span className="block text-xs text-text-secondary">{item.hint}</span>
                         </span>
                         {active && <Pill tone="accent" size="xs">Aktif</Pill>}

@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { Card, Input } from "@heroui/react";
-import { BookOpenText, CalendarRange, ChevronDown, Gauge, Package, Search, Sparkles, Wrench } from "lucide-react";
+import { BookOpenText, CalendarRange, ChevronDown, Gauge, Package, Search, Wrench } from "lucide-react";
 import { usePartner } from "@/hooks/usePartner";
 import { api, errorMessage } from "@/lib/api";
 import { rupiah } from "@/lib/format";
@@ -18,10 +18,10 @@ type Tab = "faq" | "pkg";
 
 function FaqItem({ faq, open, onToggle }: { faq: Faq; open: boolean; onToggle: () => void }) {
   return (
-    <div className={`overflow-hidden rounded-2xl border bg-surface transition-colors ${open ? "border-accent/30 shadow-soft" : "border-border hover:border-accent/20"}`}>
+    <div className={`overflow-hidden rounded-xl border bg-surface transition-colors ${open ? "border-text-secondary/25" : "border-border hover:border-text-secondary/25"}`}>
       <button type="button" onClick={onToggle} aria-expanded={open} className="flex w-full items-start gap-3 px-4 py-3.5 text-left outline-none focus-visible:ring-2 focus-visible:ring-accent/40">
         <span className="min-w-0 flex-1">
-          <span className="text-sm font-semibold text-text-primary">{faq.question}</span>
+          <span className="text-sm font-medium text-text-primary">{faq.question}</span>
         </span>
         <motion.span animate={{ rotate: open ? 180 : 0 }} className="mt-0.5 text-text-secondary">
           <ChevronDown className="size-4" />
@@ -119,12 +119,12 @@ function Knowledge({ partnerId }: { partnerId: string }) {
       <AnimatePresence mode="wait">
         {tab === "faq" ? (
           <motion.div key="faq" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }} className="grid min-w-0 gap-5 lg:grid-cols-[260px_1fr]">
-            <Card className="h-fit min-w-0 border border-border/80 p-4 shadow-soft lg:sticky lg:top-24">
+            <Card className="h-fit min-w-0 border border-border p-4 shadow-soft lg:sticky lg:top-24">
               <div className="relative">
                 <Search className="pointer-events-none absolute left-3 top-1/2 z-10 size-4 -translate-y-1/2 text-text-secondary" />
                 <Input aria-label="Cari FAQ" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Cari pertanyaan…" className="w-full pl-9" />
               </div>
-              <p className="mb-2 mt-4 px-1 text-[11px] font-bold uppercase tracking-[0.14em] text-text-secondary">Kategori</p>
+              <p className="mb-2 mt-4 px-1 text-xs font-medium text-text-secondary">Kategori</p>
               <div className="flex flex-wrap gap-1 lg:flex-col">
                 {["ALL", ...categories].map((c) => {
                   const active = category === c;
@@ -138,7 +138,7 @@ function Knowledge({ partnerId }: { partnerId: string }) {
                         active ? "text-accent-strong" : "text-text-secondary hover:bg-surface-secondary hover:text-text-primary"
                       }`}
                     >
-                      {active && <motion.span layoutId="faq-cat" className="absolute inset-0 rounded-xl bg-accent-soft" />}
+                      {active && <motion.span layoutId="faq-cat" className="absolute inset-0 rounded-lg bg-accent-soft" transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }} />}
                       <span className="relative">{c === "ALL" ? "Semua" : c}</span>
                       <span className="relative text-xs tabular-nums opacity-70">{count}</span>
                     </button>
@@ -150,7 +150,7 @@ function Knowledge({ partnerId }: { partnerId: string }) {
             <div className="min-w-0 space-y-2.5">
               {!faqs && !error && <Card className="p-5"><SkeletonRows rows={5} /></Card>}
               {faqs && visibleFaqs.length === 0 && (
-                <Card className="border border-border/80 shadow-soft">
+                <Card className="border border-border shadow-soft">
                   <EmptyState icon={<Search className="size-6" />} title="Tidak ada FAQ yang cocok" description="Pertanyaan seperti ini akan diserahkan bot ke CS." />
                 </Card>
               )}
@@ -170,7 +170,7 @@ function Knowledge({ partnerId }: { partnerId: string }) {
           <motion.div key="pkg" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }}>
             {!packages && !error && <Card className="p-5"><SkeletonRows rows={3} /></Card>}
             {packages?.length === 0 && (
-              <Card className="border border-border/80 shadow-soft">
+              <Card className="border border-border shadow-soft">
                 <EmptyState icon={<Package className="size-6" />} title="Belum ada paket" description="Paket aktif mitra akan tampil di sini." />
               </Card>
             )}
@@ -179,34 +179,30 @@ function Knowledge({ partnerId }: { partnerId: string }) {
                 const featured = sortedPackages.length >= 3 && index === 1;
                 return (
                   <StaggerItem key={p.id} className="h-full">
-                    <SpotlightCard className={`h-full ${featured ? "border-accent/40 ring-1 ring-accent/20" : ""}`}>
-                      {featured && (
-                        <div className="flex items-center justify-center gap-1.5 bg-gradient-to-r from-accent to-[#3fb59c] py-1.5 text-xs font-semibold text-white">
-                          <Sparkles className="size-3.5" /> Paling banyak dipilih
-                        </div>
-                      )}
+                    {/* No "most chosen" label: there is no data behind it, so the middle plan only gets a quieter accent border. */}
+                    <SpotlightCard className={`h-full ${featured ? "!border-accent/40" : ""}`}>
                       <div className="p-6">
-                        <p className="font-heading text-lg font-semibold">{p.name}</p>
+                        <p className="font-heading text-lg font-medium">{p.name}</p>
                         <div className="mt-4 flex items-end gap-1">
-                          <span className={`font-heading text-4xl font-semibold tracking-tight ${featured ? "text-gradient" : "text-text-primary"}`}>
+                          <span className="font-heading text-4xl font-medium tracking-tight tabular-nums text-text-primary">
                             {rupiah(p.monthlyPrice)}
                           </span>
                           <span className="pb-1.5 text-sm text-text-secondary">/bulan</span>
                         </div>
                         <ul className="mt-6 space-y-3 text-sm">
                           <li className="flex items-center gap-3">
-                            <span className="grid size-8 place-items-center rounded-lg bg-accent-soft text-accent"><Gauge className="size-4" /></span>
-                            Kecepatan hingga <span className="font-semibold">{p.speedMbps} Mbps</span>
+                            <Gauge className="size-4 shrink-0 text-text-secondary" />
+                            Kecepatan hingga <span className="font-medium">{p.speedMbps} Mbps</span>
                           </li>
                           <li className="flex items-center gap-3">
-                            <span className="grid size-8 place-items-center rounded-lg bg-stage-serve-bg text-stage-serve-fg"><Wrench className="size-4" /></span>
-                            Biaya pasang <span className="font-semibold">{rupiah(p.installFee)}</span>
+                            <Wrench className="size-4 shrink-0 text-text-secondary" />
+                            Biaya pasang <span className="font-medium">{rupiah(p.installFee)}</span>
                           </li>
                           {/* 0 = not stated by the source (public partner data), so hide instead of "Kontrak 0 bulan" */}
                           {p.contractMonths != null && p.contractMonths > 0 && (
                             <li className="flex items-center gap-3">
-                              <span className="grid size-8 place-items-center rounded-lg bg-stage-retain-bg text-stage-retain-fg"><CalendarRange className="size-4" /></span>
-                              Kontrak <span className="font-semibold">{p.contractMonths} bulan</span>
+                              <CalendarRange className="size-4 shrink-0 text-text-secondary" />
+                              Kontrak <span className="font-medium">{p.contractMonths} bulan</span>
                             </li>
                           )}
                         </ul>

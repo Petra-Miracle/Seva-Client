@@ -69,7 +69,7 @@ export default function ConfirmDialog({
     <AnimatePresence>
       {open && (
         <motion.div className="fixed inset-0 z-[60] grid place-items-end p-4 sm:place-items-center" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
-          <div className="absolute inset-0 bg-ink/50 backdrop-blur-sm" aria-hidden="true" onClick={() => !busy && onCancel()} />
+          <div className="absolute inset-0 bg-ink/50" aria-hidden="true" onClick={() => !busy && onCancel()} />
           <motion.div
             ref={panelRef}
             role="alertdialog"

@@ -79,13 +79,13 @@ const HANDOFF_REASON: Record<string, string> = { PELANGGAN_KESAL: "Pelanggan kes
 
 type Filter = "ALL" | "NEEDS_HUMAN" | "HUMAN" | "BOT" | "CLOSED";
 
-const avatarTone = ["bg-accent-soft text-accent-strong", "bg-stage-serve-bg text-stage-serve-fg", "bg-stage-retain-bg text-stage-retain-fg", "bg-warning-bg text-warning-fg"];
+const avatarTone = ["bg-surface-tertiary text-text-secondary"];
 const toneFor = (id: string) => avatarTone[id.split("").reduce((sum, ch) => sum + ch.charCodeAt(0), 0) % avatarTone.length];
 
 function CustomerAvatar({ customer, size = "md" }: { customer?: Customer; size?: "sm" | "md" }) {
   return (
     <Avatar size={size} className={`shrink-0 ${toneFor(customer?.id || "x")}`}>
-      <AvatarFallback className="text-xs font-bold">{initials(customer?.name)}</AvatarFallback>
+      <AvatarFallback className="text-xs font-semibold">{initials(customer?.name)}</AvatarFallback>
     </Avatar>
   );
 }
@@ -95,7 +95,7 @@ function ProfileRow({ icon, label, value }: { icon: React.ReactNode; label: stri
     <div className="flex items-start gap-3 py-2.5">
       <span className="mt-0.5 text-text-secondary">{icon}</span>
       <div className="min-w-0 flex-1">
-        <p className="text-[11px] font-medium uppercase tracking-wider text-text-secondary">{label}</p>
+        <p className="text-xs font-medium text-text-secondary">{label}</p>
         <div className="mt-0.5 text-sm font-medium text-text-primary">{value}</div>
       </div>
     </div>
@@ -134,14 +134,14 @@ function MessageBubble({ message }: { message: ChatMessage }) {
       className={`flex ${fromCustomer ? "justify-start" : "justify-end"}`}
     >
       <div className={`max-w-[78%] ${fromCustomer ? "" : "text-right"}`}>
-        <p className={`mb-1 flex items-center gap-1.5 text-[11px] font-semibold text-text-secondary ${fromCustomer ? "" : "justify-end"}`}>
+        <p className={`mb-1 flex items-center gap-1.5 text-xs font-medium text-text-secondary ${fromCustomer ? "" : "justify-end"}`}>
           {message.sender === "AI" && <Sparkles className="size-3 text-accent" />}
           {message.sender === "BOT" && <Bot className="size-3" />}
           <span title={SENDER_HINT[message.sender]}>{senderLabel(message)}</span>
           {message.createdAt && <span className="font-normal opacity-70">· {clock(message.createdAt)}</span>}
         </p>
         <div
-          className={`inline-block rounded-bubble px-4 py-2.5 text-left text-sm leading-6 shadow-[0_1px_2px_rgba(16,45,49,0.05)] ${tone} ${
+          className={`inline-block rounded-bubble px-4 py-2.5 text-left text-sm leading-6 ${tone} ${
             fromCustomer ? "rounded-tl-md" : "rounded-tr-md"
           }`}
         >
@@ -289,12 +289,12 @@ function Inbox({ partnerId }: { partnerId: string }) {
     <div className="grid h-[calc(100dvh-7rem)] min-h-[560px] gap-4 lg:h-[calc(100dvh-4rem)] lg:grid-cols-[340px_1fr] 2xl:grid-cols-[360px_1fr_300px]">
       {/* Conversation list */}
       <section
-        className={`flex min-h-0 flex-col overflow-hidden rounded-card border border-border/80 bg-surface shadow-soft ${selectedId ? "hidden lg:flex" : "flex"}`}
+        className={`flex min-h-0 flex-col overflow-hidden rounded-card border border-border bg-surface shadow-soft ${selectedId ? "hidden lg:flex" : "flex"}`}
       >
         <div className="space-y-3 border-b border-border p-4">
           <div className="flex items-center justify-between">
             <div>
-              <h1 className="font-heading text-lg font-semibold">Inbox</h1>
+              <h1 className="font-heading text-lg font-medium">Inbox</h1>
               <p className="text-xs text-text-secondary">{counts.ALL} percakapan · diperbarui otomatis</p>
             </div>
             {counts.NEEDS_HUMAN > 0 && (
@@ -337,7 +337,7 @@ function Inbox({ partnerId }: { partnerId: string }) {
               icon={<InboxIcon className="size-6" />}
               title={query || filter !== "ALL" ? "Tidak ada yang cocok" : "Inbox masih kosong"}
               description={query || filter !== "ALL" ? "Ubah kata kunci atau filter status." : "Percakapan dari Simulator akan muncul di sini."}
-              action={!query && filter === "ALL" ? <Link href="/chat" className="text-sm font-semibold text-accent hover:underline">Buka Simulator →</Link> : undefined}
+              action={!query && filter === "ALL" ? <Link href="/chat" className="text-sm font-medium text-accent-strong hover:underline">Buka simulator</Link> : undefined}
             />
           )}
           <AnimatePresence initial={false}>
@@ -356,15 +356,15 @@ function Inbox({ partnerId }: { partnerId: string }) {
                   type="button"
                   onClick={() => open(c.id)}
                   className={`relative mb-1 flex w-full items-start gap-3 rounded-xl p-3 text-left outline-none transition-colors focus-visible:ring-2 focus-visible:ring-accent/40 ${
-                    active ? "bg-accent-soft/70" : "hover:bg-surface-secondary"
+                    active ? "bg-surface-tertiary" : "hover:bg-surface-secondary"
                   }`}
                 >
                   {c.status === "NEEDS_HUMAN" && <span className="absolute inset-y-3 left-0 w-1 rounded-full bg-warning" />}
                   <CustomerAvatar customer={c.customer} />
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center justify-between gap-2">
-                      <span className="truncate text-sm font-semibold text-text-primary">{c.customer?.name ?? "Pelanggan"}</span>
-                      <span className="shrink-0 text-[11px] text-text-secondary">{timeAgo(last?.createdAt || c.createdAt)}</span>
+                      <span className="truncate text-sm font-medium text-text-primary">{c.customer?.name ?? "Pelanggan"}</span>
+                      <span className="shrink-0 text-xs tabular-nums text-text-secondary">{timeAgo(last?.createdAt || c.createdAt)}</span>
                     </div>
                     <p className="mt-0.5 truncate text-xs text-text-secondary">
                       {last ? `${last.sender === "CUSTOMER" ? "" : `${SENDER_LABEL[last.sender] ?? last.sender}: `}${last.content}` : "Belum ada pesan"}
@@ -384,7 +384,7 @@ function Inbox({ partnerId }: { partnerId: string }) {
       </section>
 
       {/* Conversation detail */}
-      <section className={`min-h-0 flex-col overflow-hidden rounded-card border border-border/80 bg-surface shadow-soft ${selectedId ? "flex" : "hidden lg:flex"}`}>
+      <section className={`min-h-0 flex-col overflow-hidden rounded-card border border-border bg-surface shadow-soft ${selectedId ? "flex" : "hidden lg:flex"}`}>
         {!selectedId || !detail ? (
           <EmptyState
             className="my-auto"
@@ -401,7 +401,7 @@ function Inbox({ partnerId }: { partnerId: string }) {
                 </Button>
                 <CustomerAvatar customer={customer} />
                 <div className="min-w-0">
-                  <p className="truncate font-semibold text-text-primary">{customer?.name}</p>
+                  <p className="truncate font-medium text-text-primary">{customer?.name}</p>
                   <div className="mt-1 flex flex-wrap gap-1.5">
                     {detail.priority && detail.priority !== "NORMAL" && <Pill tone={PRIORITY[detail.priority].tone} size="xs">{PRIORITY[detail.priority].label}</Pill>}
                     {detail.sentimentEnd && <Pill tone={SENTIMENT[detail.sentimentEnd].tone} size="xs">{SENTIMENT[detail.sentimentEnd].label}</Pill>}
@@ -451,7 +451,7 @@ function Inbox({ partnerId }: { partnerId: string }) {
               )}
             </AnimatePresence>
 
-            <div ref={scrollRef} className="dot-grid min-h-0 flex-1 space-y-4 overflow-y-auto bg-surface-secondary/50 px-4 py-5 md:px-6">
+            <div ref={scrollRef} className="min-h-0 flex-1 space-y-4 overflow-y-auto bg-surface-secondary px-4 py-5 md:px-6">
               {!detail.messages && <SkeletonRows rows={4} />}
               {detail.messages?.length === 0 && <p className="py-10 text-center text-sm text-text-secondary">Belum ada pesan.</p>}
               {detail.messages?.map((message) => <MessageBubble key={message.id} message={message} />)}
@@ -488,14 +488,14 @@ function Inbox({ partnerId }: { partnerId: string }) {
       </section>
 
       {/* Customer profile */}
-      <aside className="hidden min-h-0 overflow-y-auto rounded-card border border-border/80 bg-surface shadow-soft 2xl:block">
+      <aside className="hidden min-h-0 overflow-y-auto rounded-card border border-border bg-surface shadow-soft 2xl:block">
         {customer ? (
           <motion.div key={customer.id} initial={{ opacity: 0, x: 8 }} animate={{ opacity: 1, x: 0 }} className="p-5">
             <div className="flex flex-col items-center border-b border-border pb-5 text-center">
               <Avatar size="lg" className={toneFor(customer.id)}>
-                <AvatarFallback className="text-base font-bold">{initials(customer.name)}</AvatarFallback>
+                <AvatarFallback className="text-base font-semibold">{initials(customer.name)}</AvatarFallback>
               </Avatar>
-              <p className="mt-3 font-heading text-base font-semibold">{customer.name}</p>
+              <p className="mt-3 font-heading text-base font-medium">{customer.name}</p>
               <p className="text-xs text-text-secondary">{LIFECYCLE[customer.lifecycleStage] ?? customer.lifecycleStage}</p>
             </div>
             <div className="divide-y divide-border/70">

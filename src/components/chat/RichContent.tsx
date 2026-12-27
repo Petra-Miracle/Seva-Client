@@ -47,11 +47,11 @@ function SlotCard({ interactive, disabled, onAction }: { interactive: boolean; d
   const [date] = useState(() => new Date(Date.now() + 3 * 86400000));
   return (
     <div className="min-w-[220px]">
-      <p className="mb-2 flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-text-secondary">
+      <p className="mb-2 flex items-center gap-1.5 text-xs font-medium text-text-secondary">
         <CalendarClock className="size-3.5" /> Jadwal pemasangan
       </p>
       <div className="rounded-xl border border-accent/30 bg-accent-soft/50 p-3">
-        <p className="text-sm font-semibold text-text-primary">{fullDate(date)}</p>
+        <p className="text-sm font-medium text-text-primary">{fullDate(date)}</p>
         <p className="text-xs text-text-secondary">Pagi · 08.00–11.00</p>
       </div>
       {interactive && (
@@ -122,20 +122,20 @@ export default function RichContent({
     return (
       <div className="min-w-[230px] max-w-sm">
         <div className="mb-2 flex items-center justify-between gap-3">
-          <p className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-warning-fg">
+          <p className="flex items-center gap-1.5 text-xs font-medium text-warning-fg">
             <RadioTower className="size-3.5" /> Info gangguan area
           </p>
           <Pill tone="warning" size="xs" dot>Sedang ditangani</Pill>
         </div>
-        {p.title && <p className="font-heading text-[15px] font-semibold leading-snug text-text-primary">{p.title}</p>}
+        {p.title && <p className="font-heading text-base font-medium leading-snug text-text-primary">{p.title}</p>}
         <dl className="mt-2 grid grid-cols-2 gap-2 text-xs">
           <div className="rounded-lg bg-surface-secondary px-2.5 py-1.5">
             <dt className="flex items-center gap-1 text-text-secondary"><Clock3 className="size-3" /> Sejak</dt>
-            <dd className="font-semibold text-text-primary">{at(p.startedAt) ?? "—"}</dd>
+            <dd className="font-medium text-text-primary">{at(p.startedAt) ?? "—"}</dd>
           </div>
           <div className="rounded-lg bg-surface-secondary px-2.5 py-1.5">
             <dt className="flex items-center gap-1 text-text-secondary"><CheckCircle2 className="size-3" /> Estimasi pulih</dt>
-            <dd className="font-semibold text-text-primary">{at(p.estimatedRestoreAt) ?? "Belum ada"}</dd>
+            <dd className="font-medium text-text-primary">{at(p.estimatedRestoreAt) ?? "Belum ada"}</dd>
           </div>
         </dl>
         <p className="mt-2.5 whitespace-pre-wrap text-sm">{message.content}</p>
@@ -147,7 +147,7 @@ export default function RichContent({
     return (
       <div>
         {p.template === "outage_resolved" && (
-          <p className="mb-1.5 flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-success-fg">
+          <p className="mb-1.5 flex items-center gap-1.5 text-xs font-medium text-success-fg">
             <CheckCircle2 className="size-3.5" /> Jaringan pulih
           </p>
         )}
@@ -161,12 +161,12 @@ export default function RichContent({
                 variant="secondary"
                 isDisabled={disabled}
                 onPress={() => onAction?.({ button: id, label })}
-                className="rounded-full border border-accent/25 bg-white font-semibold text-accent hover:bg-accent-soft"
+                className="rounded-full border border-accent/25 bg-white font-medium text-accent-strong hover:bg-accent-soft"
               >
                 {label}
               </Button>
             ) : (
-              <span key={id} className="rounded-full border border-border bg-white px-3 py-1 text-xs font-semibold text-text-secondary">
+              <span key={id} className="rounded-full border border-border bg-white px-3 py-1 text-xs font-medium text-text-secondary">
                 {label}
               </span>
             ),
@@ -180,12 +180,12 @@ export default function RichContent({
     const areas = p.areas;
     return (
       <div className="min-w-[220px]">
-        <p className="mb-2 flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-text-secondary">
+        <p className="mb-2 flex items-center gap-1.5 text-xs font-medium text-text-secondary">
           <MapPin className="size-3.5" /> Area layanan
         </p>
         <ul className="space-y-1.5">
           {areas.slice(0, 8).map((area) => (
-            <li key={area.id} className="flex items-center justify-between gap-3 rounded-lg bg-surface-secondary px-2.5 py-1.5 text-[13px]">
+            <li key={area.id} className="flex items-center justify-between gap-3 rounded-lg bg-surface-secondary px-2.5 py-1.5 text-sm">
               <span className="min-w-0 truncate">
                 {area.village}
                 <span className="text-text-secondary">, {area.district}</span>
@@ -208,16 +208,17 @@ export default function RichContent({
     const packages = p.packages;
     return (
       <div>
-        <p className="mb-2 text-xs font-bold uppercase tracking-wider text-text-secondary">Pilihan paket</p>
+        <p className="mb-2 text-xs font-medium text-text-secondary">Pilihan paket</p>
         <div className="grid gap-2 sm:grid-cols-2">
           {packages.map((pkg, index) => (
             <div key={pkg.id} className={`relative rounded-xl border p-3 ${index === 1 ? "border-accent/40 bg-accent-soft/40" : "border-border bg-white"}`}>
-              {index === 1 && <span className="absolute -top-2 right-3 rounded-full bg-accent px-2 py-0.5 text-[10px] font-bold text-white">Populer</span>}
-              <p className="font-heading text-sm font-semibold text-text-primary">{pkg.name}</p>
+              <p className="flex items-center justify-between gap-2 font-heading text-sm font-medium text-text-primary">
+                {pkg.name}
+              </p>
               <p className="mt-0.5 flex items-center gap-1 text-xs text-text-secondary">
                 <Gauge className="size-3.5" /> {pkg.speedMbps} Mbps
               </p>
-              <p className="mt-2 font-heading text-base font-semibold text-accent">
+              <p className="mt-2 font-heading text-base font-medium tabular-nums text-text-primary">
                 {rupiah(pkg.monthlyPrice)}
                 <span className="text-xs font-medium text-text-secondary">/bln</span>
               </p>
@@ -249,12 +250,12 @@ export default function RichContent({
     return (
       <div className="min-w-[230px]">
         <div className="mb-3 flex items-center justify-between gap-3">
-          <p className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-text-secondary">
+          <p className="flex items-center gap-1.5 text-xs font-medium text-text-secondary">
             <Receipt className="size-3.5" /> Tagihan {p.invoice.period}
           </p>
           <Pill tone={status.tone} size="xs">{status.label}</Pill>
         </div>
-        <p className="font-heading text-2xl font-semibold text-text-primary">{rupiah(p.invoice.amount)}</p>
+        <p className="font-heading text-2xl font-medium tabular-nums text-text-primary">{rupiah(p.invoice.amount)}</p>
         <p className="mt-1 text-xs text-text-secondary">
           {p.package?.name ? `${p.package.name} · ` : ""}Jatuh tempo {fullDate(p.invoice.dueDate)}
         </p>
@@ -267,10 +268,10 @@ export default function RichContent({
     const priority = p.ticket.priority ? TICKET_PRIORITY[p.ticket.priority] ?? { label: p.ticket.priority, tone: "neutral" as const } : null;
     return (
       <div className="min-w-[220px]">
-        <p className="mb-2 flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-text-secondary">
+        <p className="mb-2 flex items-center gap-1.5 text-xs font-medium text-text-secondary">
           <Wrench className="size-3.5" /> Tiket laporan
         </p>
-        <p className="font-heading text-lg font-semibold text-text-primary">#{String(p.ticket.id).slice(-6).toUpperCase()}</p>
+        <p className="font-heading text-lg font-medium tabular-nums text-text-primary">#{String(p.ticket.id).slice(-6).toUpperCase()}</p>
         <dl className="mt-2 grid grid-cols-[auto_1fr] items-center gap-x-3 gap-y-1.5 text-xs">
           <dt className="text-text-secondary">Kategori</dt>
           <dd className="font-medium text-text-primary">{TICKET_CATEGORY[p.ticket.category] ?? p.ticket.category}</dd>

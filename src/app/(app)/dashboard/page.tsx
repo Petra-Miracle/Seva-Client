@@ -19,7 +19,6 @@ import {
 import { Bar, Doughnut, Line } from "react-chartjs-2";
 import {
   BellRing,
-  Bot,
   Headset,
   Info,
   RadioTower,
@@ -86,17 +85,17 @@ const C = {
   ink: "#092c35",
   accent: "#147d70",
   mint: "#8fe4cc",
-  serve: "#3168a7",
-  retain: "#8a5ca8",
-  amber: "#e59a3b",
-  grid: "#edf2f0",
-  tick: "#7b8f8d",
+  serve: "#97a1a3",
+  retain: "#97a1a3",
+  amber: "#d29a55",
+  grid: "#eef0f0",
+  tick: "#8b9597",
 };
 
 const tooltip = {
-  backgroundColor: "rgba(9,44,53,0.94)",
-  padding: 12,
-  cornerRadius: 12,
+  backgroundColor: "rgba(23,36,38,0.94)",
+  padding: 10,
+  cornerRadius: 8,
   boxPadding: 6,
   usePointStyle: true,
   titleFont: { family: "Inter", weight: 600 as const, size: 12 },
@@ -129,25 +128,16 @@ function KpiCard({
   footer: React.ReactNode;
   tone?: "accent" | "serve" | "retain" | "amber";
 }) {
-  const toneClass = {
-    accent: "from-accent-soft to-white text-accent",
-    serve: "from-stage-serve-bg to-white text-stage-serve-fg",
-    retain: "from-stage-retain-bg to-white text-stage-retain-fg",
-    amber: "from-warning-bg to-white text-warning-fg",
-  }[tone];
+  void icon;
+  void tone;
   return (
     <SpotlightCard className="h-full">
       <div className="p-4 sm:p-5">
-        <div className="flex items-start justify-between gap-3">
-          <p className="text-sm font-medium text-text-secondary">{label}</p>
-          <span className={`grid size-10 shrink-0 place-items-center rounded-xl bg-gradient-to-b ring-1 ring-inset ring-black/[0.04] ${toneClass}`}>
-            {icon}
-          </span>
-        </div>
-        <p className="mt-2 font-heading text-[30px] font-semibold leading-none tracking-tight text-text-primary sm:text-[34px]">
+        <p className="text-sm text-text-secondary">{label}</p>
+        <p className="mt-3 font-heading text-[32px] font-medium leading-none tracking-tight text-text-primary">
           <AnimatedNumber value={value} suffix={suffix} />
         </p>
-        <div className="mt-4 flex items-center gap-2 border-t border-dashed border-border pt-3 text-xs text-text-secondary">
+        <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-border pt-3 text-xs text-text-secondary">
           {footer}
         </div>
       </div>
@@ -161,18 +151,18 @@ function Meter({ label, value, max, color, hint }: { label: string; value: numbe
     <div>
       <div className="mb-1.5 flex items-baseline justify-between gap-3 text-sm">
         <span className="text-text-secondary">{label}</span>
-        <span className="font-semibold tabular-nums text-text-primary">
+        <span className="font-medium tabular-nums text-text-primary">
           {numberFormat.format(value)}
           {hint && <span className="ml-1 text-xs font-medium text-text-secondary">{hint}</span>}
         </span>
       </div>
-      <div className="h-2 overflow-hidden rounded-full bg-surface-tertiary">
+      <div className="h-1.5 overflow-hidden rounded-full bg-surface-tertiary">
         <motion.div
           className="h-full rounded-full"
-          style={{ background: `linear-gradient(90deg, ${color}cc, ${color})` }}
+          style={{ background: color }}
           initial={{ width: 0 }}
           animate={{ width: `${pct}%` }}
-          transition={{ duration: 0.9, ease: [0.22, 1, 0.36, 1] }}
+          transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
         />
       </div>
     </div>
@@ -194,7 +184,7 @@ function InfoTip({ id, text }: { id: string; text: string }) {
       <span
         id={id}
         role="tooltip"
-        className="pointer-events-none absolute bottom-full right-0 z-20 mb-2 w-64 rounded-xl bg-ink px-3 py-2 text-xs font-normal leading-5 text-white opacity-0 shadow-lg transition-opacity group-focus-within:opacity-100 group-hover:opacity-100"
+        className="pointer-events-none absolute bottom-full right-0 z-20 mb-2 w-64 rounded-lg bg-ink px-3 py-2 text-xs font-normal leading-5 text-white opacity-0 shadow-lg transition-opacity group-focus-within:opacity-100 group-hover:opacity-100"
       >
         {text}
       </span>
@@ -202,12 +192,13 @@ function InfoTip({ id, text }: { id: string; text: string }) {
   );
 }
 
+// Icons take the text role; tone only survives as a slightly different ink for meaning.
 const statTone = {
-  neutral: "bg-surface-tertiary text-text-secondary",
-  success: "bg-success-bg text-success-fg",
-  warning: "bg-warning-bg text-warning-fg",
-  danger: "bg-danger-bg text-danger-fg",
-  accent: "bg-accent-soft text-accent-strong",
+  neutral: "text-text-secondary",
+  success: "text-text-secondary",
+  warning: "text-text-secondary",
+  danger: "text-text-secondary",
+  accent: "text-text-secondary",
 };
 
 function StatBlock({
@@ -228,13 +219,13 @@ function StatBlock({
   extra?: React.ReactNode;
 }) {
   return (
-    <div className="rounded-2xl border border-border/70 p-3.5">
+    <div className="rounded-xl border border-border p-4">
       <div className="flex items-center gap-2">
-        <span className={`grid size-7 shrink-0 place-items-center rounded-lg ${statTone[tone]}`}>{icon}</span>
+        <span className={`shrink-0 ${statTone[tone]}`}>{icon}</span>
         <p className="min-w-0 flex-1 text-xs font-medium text-text-secondary">{label}</p>
         {extra}
       </div>
-      <p className="mt-2 font-heading text-2xl font-semibold leading-none tracking-tight text-text-primary">
+      <p className="mt-3 font-heading text-2xl font-medium leading-none tracking-tight text-text-primary">
         <AnimatedNumber value={value} suffix={suffix} />
       </p>
       <p className="mt-1.5 text-xs leading-5 text-text-secondary">{detail}</p>
@@ -244,7 +235,7 @@ function StatBlock({
 
 function ChartPlaceholder({ loading, text }: { loading: boolean; text: string }) {
   return (
-    <div className={`grid h-full place-items-center rounded-2xl ${loading ? "shimmer-bg" : "dot-grid bg-surface-secondary"}`}>
+    <div className={`grid h-full place-items-center rounded-xl ${loading ? "shimmer-bg" : "bg-surface-secondary"}`}>
       {!loading && <p className="max-w-xs px-4 text-center text-sm leading-6 text-text-secondary">{text}</p>}
     </div>
   );
@@ -307,8 +298,8 @@ export default function DashboardPage() {
           label: "Pesan pelanggan",
           data: daily.map((d) => d.customer),
           borderColor: C.ink,
-          backgroundColor: verticalGradient(C.ink, 0.12),
-          fill: true,
+          backgroundColor: "transparent",
+          fill: false,
           tension: 0.42,
           borderWidth: 2,
           pointRadius: 0,
@@ -321,7 +312,7 @@ export default function DashboardPage() {
           label: "Dijawab AI",
           data: daily.map((d) => d.ai),
           borderColor: C.accent,
-          backgroundColor: verticalGradient(C.accent, 0.26),
+          backgroundColor: verticalGradient(C.accent, 0.16),
           fill: true,
           tension: 0.42,
           borderWidth: 2.5,
@@ -386,11 +377,11 @@ export default function DashboardPage() {
       datasets: [
         {
           data: data ? [data.acquire.leads, data.acquire.subscriptions, data.acquire.activeSubscriptions ?? 0] : [],
-          backgroundColor: [C.mint, "#3fb59c", C.accent],
-          hoverBackgroundColor: ["#7fd9bf", "#35a58d", "#0f6a5e"],
-          borderRadius: 10,
+          backgroundColor: ["#cfd5d6", "#97a1a3", C.accent],
+          hoverBackgroundColor: ["#c2c9ca", "#899395", "#0f6a5e"],
+          borderRadius: 6,
           borderSkipped: false as const,
-          barThickness: 22,
+          barThickness: 20,
         },
       ],
     }),
@@ -405,7 +396,7 @@ export default function DashboardPage() {
     plugins: { legend: { display: false }, tooltip },
     scales: {
       x: { beginAtZero: true, grid: { color: C.grid }, border: { display: false }, ticks: { color: C.tick, precision: 0, font: { size: 11 } } },
-      y: { grid: { display: false }, border: { display: false }, ticks: { color: "#425e5d", font: { family: "Inter", weight: 500, size: 12 } } },
+      y: { grid: { display: false }, border: { display: false }, ticks: { color: "#5f6b6d", font: { family: "Inter", weight: 500, size: 12 } } },
     },
   };
 
@@ -414,8 +405,8 @@ export default function DashboardPage() {
     datasets: [
       {
         data: replies ? [aiPercent, botPercent, agentPercent] : [100],
-        backgroundColor: replies ? [C.accent, C.serve, C.amber] : ["#e7efec"],
-        hoverBackgroundColor: replies ? ["#0f6a5e", "#29598f", "#cf8a33"] : ["#dbe6e2"],
+        backgroundColor: replies ? [C.accent, C.serve, C.amber] : ["#eceff0"],
+        hoverBackgroundColor: replies ? ["#0f6a5e", "#899395", "#c48b45"] : ["#e2e6e6"],
         borderWidth: 0,
         borderRadius: replies ? 6 : 0,
         spacing: replies ? 2 : 0,
@@ -470,7 +461,7 @@ export default function DashboardPage() {
           <KpiCard
             label="Lead baru"
             value={data ? data.acquire.leads : null}
-            icon={<UserPlus className="size-[18px]" />}
+            icon={<UserPlus className="size-4" />}
             footer={<><Pill tone="accent" size="xs">Dapatkan</Pill> {periodLabel}</>}
           />
         </StaggerItem>
@@ -479,7 +470,7 @@ export default function DashboardPage() {
             label="Langganan aktif"
             value={data ? data.acquire.conversionRate : null}
             suffix="%"
-            icon={<TrendingUp className="size-[18px]" />}
+            icon={<TrendingUp className="size-4" />}
             footer={
               <>
                 <span className="font-semibold text-text-primary">{data ? numberFormat.format(data.acquire.activeSubscriptions ?? 0) : "—"}</span>
@@ -494,7 +485,7 @@ export default function DashboardPage() {
             value={data ? aiPercent : null}
             suffix="%"
             tone="serve"
-            icon={<Sparkles className="size-[18px]" />}
+            icon={<Sparkles className="size-4" />}
             footer={
               <>
                 <span className="font-semibold text-text-primary">{data ? numberFormat.format(data.serve.aiMessages) : "—"}</span>
@@ -510,7 +501,7 @@ export default function DashboardPage() {
             label="Tiket terbuka"
             value={data ? data.serve.ticketsOpen : null}
             tone="amber"
-            icon={<TicketCheck className="size-[18px]" />}
+            icon={<TicketCheck className="size-4" />}
             footer={
               data ? (
                 data.serve.ticketsOpen > 0 ? <Pill tone="warning" size="xs" dot pulse>Perlu perhatian</Pill> : <Pill tone="success" size="xs" dot>Semua tertangani</Pill>
@@ -523,11 +514,11 @@ export default function DashboardPage() {
       </Stagger>
 
       <section className="grid gap-5 xl:grid-cols-[1.7fr_1fr]">
-        <Card className="border border-border/80 shadow-soft">
+        <Card className="border border-border shadow-soft">
           <div className="p-5 md:p-6">
             <div className="mb-5 flex flex-wrap items-start justify-between gap-3">
               <div>
-                <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-accent">Aktivitas percakapan</p>
+                <p className="text-xs text-text-secondary">Aktivitas percakapan</p>
                 <h2 className="mt-1.5 font-heading text-lg font-semibold text-text-primary">Tren pesan harian</h2>
                 <p className="mt-0.5 text-sm text-text-secondary">Siapa yang menjawab pelanggan setiap hari.</p>
               </div>
@@ -555,9 +546,9 @@ export default function DashboardPage() {
           </div>
         </Card>
 
-        <Card className="border border-border/80 shadow-soft">
+        <Card className="border border-border shadow-soft">
           <div className="flex h-full flex-col p-5 md:p-6">
-            <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-accent">Efisiensi AI</p>
+            <p className="text-xs text-text-secondary">Efisiensi AI</p>
             <h2 className="mt-1.5 font-heading text-lg font-semibold text-text-primary">Siapa yang membalas</h2>
             <p className="mt-0.5 text-sm text-text-secondary">Dari seluruh balasan ke pelanggan dalam {periodLabel}. Alur bot dan template tidak memakai kuota AI.</p>
             <div className="relative mx-auto mt-5 size-48">
@@ -571,22 +562,22 @@ export default function DashboardPage() {
                   <p className="font-heading text-4xl font-semibold tracking-tight text-text-primary">
                     <AnimatedNumber value={data ? aiPercent : null} suffix="%" />
                   </p>
-                  <p className="mt-1 text-[10px] font-bold uppercase tracking-[0.14em] text-text-secondary">oleh AI</p>
+                  <p className="mt-1 text-xs font-medium text-text-secondary">oleh AI</p>
                 </div>
               </div>
             </div>
             <div className="mt-auto grid grid-cols-3 gap-2 pt-6">
-              <div className="rounded-2xl bg-accent-soft/70 p-3">
-                <p className="flex items-center gap-1.5 text-xs font-medium text-accent-strong"><Sparkles className="size-3.5" /> AI</p>
-                <p className="mt-1 font-heading text-xl font-semibold text-accent-strong"><AnimatedNumber value={data?.serve.aiMessages ?? null} /></p>
+              <div className="rounded-xl border border-border p-3">
+                <p className="flex items-center gap-1.5 text-xs text-text-secondary"><i className="size-2 rounded-full" style={{ background: C.accent }} /> AI</p>
+                <p className="mt-1 font-heading text-xl font-medium tabular-nums text-text-primary"><AnimatedNumber value={data?.serve.aiMessages ?? null} /></p>
               </div>
-              <div className="rounded-2xl bg-stage-serve-bg p-3">
-                <p className="flex items-center gap-1.5 text-xs font-medium text-stage-serve-fg"><Bot className="size-3.5" /> Bot tanpa AI</p>
-                <p className="mt-1 font-heading text-xl font-semibold text-stage-serve-fg"><AnimatedNumber value={data?.serve.botMessages ?? null} /></p>
+              <div className="rounded-xl border border-border p-3">
+                <p className="flex items-center gap-1.5 text-xs text-text-secondary"><i className="size-2 rounded-full" style={{ background: C.serve }} /> Bot tanpa AI</p>
+                <p className="mt-1 font-heading text-xl font-medium tabular-nums text-text-primary"><AnimatedNumber value={data?.serve.botMessages ?? null} /></p>
               </div>
-              <div className="rounded-2xl bg-warning-bg p-3">
-                <p className="flex items-center gap-1.5 text-xs font-medium text-warning-fg"><Headset className="size-3.5" /> CS</p>
-                <p className="mt-1 font-heading text-xl font-semibold text-warning-fg"><AnimatedNumber value={data?.serve.agentMessages ?? null} /></p>
+              <div className="rounded-xl border border-border p-3">
+                <p className="flex items-center gap-1.5 text-xs text-text-secondary"><i className="size-2 rounded-full" style={{ background: C.amber }} /> CS</p>
+                <p className="mt-1 font-heading text-xl font-medium tabular-nums text-text-primary"><AnimatedNumber value={data?.serve.agentMessages ?? null} /></p>
               </div>
             </div>
             <p className="mt-3 flex items-center gap-1.5 text-xs text-text-secondary">
@@ -599,7 +590,7 @@ export default function DashboardPage() {
 
       <Stagger className="grid gap-5 lg:grid-cols-3">
         <StaggerItem>
-          <Card className="h-full border border-border/80 shadow-soft">
+          <Card className="h-full border border-border shadow-soft">
             <div className="p-5 md:p-6">
               <div className="flex items-center justify-between">
                 <Pill tone="accent" dot>Dapatkan</Pill>
@@ -615,7 +606,7 @@ export default function DashboardPage() {
         </StaggerItem>
 
         <StaggerItem>
-          <Card className="h-full border border-border/80 shadow-soft">
+          <Card className="h-full border border-border shadow-soft">
             <div className="p-5 md:p-6">
               <div className="flex items-center justify-between">
                 <Pill tone="serve" dot>Layani</Pill>
@@ -639,7 +630,7 @@ export default function DashboardPage() {
         </StaggerItem>
 
         <StaggerItem>
-          <Card className="h-full border border-border/80 shadow-soft">
+          <Card className="h-full border border-border shadow-soft">
             <div className="p-5 md:p-6">
               <div className="flex items-center justify-between">
                 <Pill tone="retain" dot>Pertahankan</Pill>
@@ -648,7 +639,7 @@ export default function DashboardPage() {
               <h3 className="mt-3 font-heading text-base font-semibold">Hasil kampanye</h3>
               <p className="text-sm text-text-secondary">Penerima yang membalas dan berkonversi.</p>
               <div className="mt-4 flex items-end gap-2">
-                <p className="font-heading text-4xl font-semibold tracking-tight text-stage-retain-fg">
+                <p className="font-heading text-4xl font-medium tracking-tight text-text-primary">
                   <AnimatedNumber value={data ? data.retain.conversionRate : null} suffix="%" />
                 </p>
                 <p className="pb-1.5 text-xs text-text-secondary">tingkat konversi</p>
@@ -664,7 +655,7 @@ export default function DashboardPage() {
 
       <Stagger className="grid gap-5 lg:grid-cols-2">
         <StaggerItem>
-          <Card className="h-full border border-border/80 shadow-soft">
+          <Card className="h-full border border-border shadow-soft">
             <div className="p-5 md:p-6">
               <div className="flex items-center justify-between">
                 <Pill tone="serve" dot>Layani</Pill>
@@ -713,7 +704,7 @@ export default function DashboardPage() {
         </StaggerItem>
 
         <StaggerItem>
-          <Card className="h-full border border-border/80 shadow-soft">
+          <Card className="h-full border border-border shadow-soft">
             <div className="p-5 md:p-6">
               <div className="flex items-center justify-between">
                 <Pill tone="warning" dot>Proaktif</Pill>

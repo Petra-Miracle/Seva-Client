@@ -19,11 +19,8 @@ export function EmptyState({
 }) {
   return (
     <FadeIn className={`flex flex-col items-center justify-center px-6 py-12 text-center ${className}`}>
-      <div className="relative mb-4">
-        <div className="absolute inset-0 -m-3 rounded-full bg-accent/10 blur-xl" />
-        <div className="relative grid size-14 place-items-center rounded-2xl border border-accent/15 bg-gradient-to-b from-white to-accent-soft text-accent shadow-soft">
-          {icon}
-        </div>
+      <div className="mb-4 grid size-12 place-items-center rounded-xl border border-border bg-surface-secondary text-text-secondary">
+        {icon}
       </div>
       <p className="font-heading text-base font-semibold text-text-primary">{title}</p>
       {description && <p className="mt-1.5 max-w-sm text-sm leading-6 text-text-secondary">{description}</p>}
@@ -36,14 +33,14 @@ export function ErrorBanner({ message, onRetry }: { message: string; onRetry?: (
   return (
     <FadeIn
       role="alert"
-      className="flex flex-col gap-3 rounded-2xl border border-danger-fg/15 bg-danger-bg/70 p-4 sm:flex-row sm:items-center sm:justify-between"
+      className="flex flex-col gap-3 rounded-2xl border border-danger-fg/15 bg-danger-bg p-4 sm:flex-row sm:items-center sm:justify-between"
     >
       <div className="flex items-start gap-3">
-        <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-white text-danger-fg shadow-soft">
+        <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-white text-danger-fg">
           <AlertTriangle className="size-4" />
         </span>
         <div>
-          <p className="text-sm font-semibold text-danger-fg">Data belum bisa dimuat</p>
+          <p className="text-sm font-medium text-danger-fg">Data belum bisa dimuat</p>
           <p className="mt-0.5 text-sm leading-5 text-text-secondary">{message}</p>
         </div>
       </div>

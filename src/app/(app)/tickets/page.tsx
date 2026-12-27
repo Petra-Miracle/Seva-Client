@@ -121,21 +121,21 @@ function Tickets({ partnerId }: { partnerId: string }) {
 
       <Stagger className="grid grid-cols-2 gap-4 lg:grid-cols-4">
         {[
-          { label: "Terbuka", value: stats.OPEN, icon: <CircleDot className="size-[18px]" />, cls: "bg-danger-bg text-danger-fg" },
-          { label: "Diproses", value: stats.IN_PROGRESS, icon: <Clock3 className="size-[18px]" />, cls: "bg-warning-bg text-warning-fg" },
-          { label: "Selesai", value: stats.DONE, icon: <CheckCircle2 className="size-[18px]" />, cls: "bg-success-bg text-success-fg" },
-          { label: "Prioritas tinggi", value: stats.high, icon: <Wrench className="size-[18px]" />, cls: "bg-stage-retain-bg text-stage-retain-fg" },
+          { label: "Terbuka", value: stats.OPEN, icon: <CircleDot className="size-4" />, cls: "bg-danger-fg" },
+          { label: "Diproses", value: stats.IN_PROGRESS, icon: <Clock3 className="size-4" />, cls: "bg-warning-fg" },
+          { label: "Selesai", value: stats.DONE, icon: <CheckCircle2 className="size-4" />, cls: "bg-success-fg" },
+          { label: "Prioritas tinggi", value: stats.high, icon: <Wrench className="size-4" />, cls: "bg-text-secondary/60" },
         ].map((item) => (
           <StaggerItem key={item.label}>
             <SpotlightCard>
-              <div className="flex items-center gap-4 p-4">
-                <span className={`grid size-11 place-items-center rounded-xl ${item.cls}`}>{item.icon}</span>
-                <div>
-                  <p className="text-xs font-medium text-text-secondary">{item.label}</p>
-                  <p className="font-heading text-2xl font-semibold leading-tight">
-                    <AnimatedNumber value={tickets ? item.value : null} />
-                  </p>
-                </div>
+              <div className="p-4">
+                <p className="flex items-center gap-2 text-sm text-text-secondary">
+                  <span className={`size-1.5 rounded-full ${item.cls}`} />
+                  {item.label}
+                </p>
+                <p className="mt-2 font-heading text-2xl font-medium leading-tight">
+                  <AnimatedNumber value={tickets ? item.value : null} />
+                </p>
               </div>
             </SpotlightCard>
           </StaggerItem>
@@ -144,7 +144,7 @@ function Tickets({ partnerId }: { partnerId: string }) {
 
       {error && <ErrorBanner message={error} onRetry={load} />}
 
-      <Card className="overflow-hidden border border-border/80 p-0 shadow-soft">
+      <Card className="overflow-hidden border border-border p-0 shadow-soft">
         <div className="flex flex-col gap-3 border-b border-border p-4 md:flex-row md:items-center md:justify-between">
           <SegmentedControl<Filter>
             id="ticket-filter"
@@ -181,7 +181,7 @@ function Tickets({ partnerId }: { partnerId: string }) {
             <div className="hidden overflow-x-auto md:block">
               <table className="w-full text-sm">
                 <thead>
-                  <tr className="bg-surface-secondary text-left text-[11px] font-bold uppercase tracking-wider text-text-secondary">
+                  <tr className="bg-surface-secondary text-left text-xs font-medium text-text-secondary">
                     <th className="px-5 py-3">Tiket</th>
                     <th className="px-5 py-3">Pelanggan</th>
                     <th className="px-5 py-3">Kategori</th>
@@ -205,12 +205,12 @@ function Tickets({ partnerId }: { partnerId: string }) {
                           className="border-t border-border/70 transition-colors hover:bg-surface-secondary/70"
                         >
                           <td className="px-5 py-3.5">
-                            <p className="font-mono text-[13px] font-semibold text-text-primary">#{t.id.slice(-6).toUpperCase()}</p>
+                            <p className="font-mono text-sm font-medium text-text-primary">#{t.id.slice(-6).toUpperCase()}</p>
                             <p className="text-xs text-text-secondary">{timeAgo(t.createdAt)}</p>
                           </td>
                           <td className="px-5 py-3.5">
                             <div className="flex items-center gap-2.5">
-                              <span className="grid size-8 place-items-center rounded-lg bg-accent-soft text-[11px] font-bold text-accent-strong">
+                              <span className="grid size-8 place-items-center rounded-lg bg-surface-tertiary text-xs font-medium text-text-secondary">
                                 {initials(t.customer?.name)}
                               </span>
                               <div className="min-w-0">
@@ -243,7 +243,7 @@ function Tickets({ partnerId }: { partnerId: string }) {
                   <div key={t.id} className="space-y-3 p-4">
                     <div className="flex items-start justify-between gap-3">
                       <div>
-                        <p className="font-mono text-[13px] font-semibold">#{t.id.slice(-6).toUpperCase()}</p>
+                        <p className="font-mono text-sm font-medium">#{t.id.slice(-6).toUpperCase()}</p>
                         <p className="text-sm font-medium">{t.customer?.name}</p>
                         <p className="text-xs text-text-secondary">{TICKET_CATEGORY[t.category] ?? t.category} · {timeAgo(t.createdAt)}</p>
                         {t.incident && <Pill tone="warning" size="xs" className="mt-1">Gangguan area</Pill>}

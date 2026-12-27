@@ -1,15 +1,17 @@
+/**
+ * Wordmark plus a flat mark: a fiber line ending in a lit node, drawn in the brand mint.
+ */
 export function Logo({ compact = false, tone = "light" }: { compact?: boolean; tone?: "light" | "dark" }) {
+  const dark = tone === "dark";
   return (
-    <span className="flex items-center gap-2.5 font-heading text-lg font-bold tracking-tight">
-      <span className="relative grid size-9 place-items-center overflow-hidden rounded-xl bg-gradient-to-br from-mint to-mint-strong text-sm font-black text-ink shadow-[0_6px_18px_-6px_rgba(143,228,204,0.8)]">
-        S
-        <span className="absolute -right-2 -top-2 size-5 rounded-full bg-white/40 blur-sm" />
+    <span className="flex items-center gap-2 font-heading text-lg font-semibold">
+      <span className={`grid size-8 place-items-center rounded-lg ${dark ? "bg-white/[0.08]" : "bg-ink"}`} aria-hidden="true">
+        <svg viewBox="0 0 20 20" className="size-4" fill="none">
+          <path d="M3 14c3.5 0 4.5-8 8-8h2" stroke="#8fe4cc" strokeWidth="1.75" strokeLinecap="round" />
+          <circle cx="15.5" cy="6" r="2" fill="#8fe4cc" />
+        </svg>
       </span>
-      {!compact && (
-        <span className={tone === "dark" ? "text-white" : "text-text-primary"}>
-          Seva<span className="text-mint-strong">AI</span>
-        </span>
-      )}
+      {!compact && <span className={dark ? "text-white" : "text-text-primary"}>SevaAI</span>}
     </span>
   );
 }

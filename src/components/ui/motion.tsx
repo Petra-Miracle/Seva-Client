@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect } from "react";
 import {
   animate,
   motion,
@@ -18,7 +18,7 @@ const ease = [0.22, 1, 0.36, 1] as const;
 /** Fade + rise on mount. */
 export function FadeIn({
   delay = 0,
-  y = 12,
+  y = 8,
   className,
   children,
   ...rest
@@ -27,7 +27,7 @@ export function FadeIn({
     <motion.div
       initial={{ opacity: 0, y }}
       animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.5, ease, delay }}
+      transition={{ duration: 0.3, ease, delay }}
       className={className}
       {...rest}
     >
@@ -38,12 +38,12 @@ export function FadeIn({
 
 const staggerParent: Variants = {
   hidden: {},
-  show: { transition: { staggerChildren: 0.06, delayChildren: 0.04 } },
+  show: { transition: { staggerChildren: 0.04, delayChildren: 0.02 } },
 };
 
 export const staggerChild: Variants = {
-  hidden: { opacity: 0, y: 14, filter: "blur(4px)" },
-  show: { opacity: 1, y: 0, filter: "blur(0px)", transition: { duration: 0.45, ease } },
+  hidden: { opacity: 0, y: 8 },
+  show: { opacity: 1, y: 0, transition: { duration: 0.3, ease } },
 };
 
 /** Parent that reveals its <StaggerItem> children one after another. */
@@ -85,7 +85,7 @@ export function AnimatedNumber({
       mv.set(value);
       return;
     }
-    const controls = animate(mv, value, { duration: 0.9, ease });
+    const controls = animate(mv, value, { duration: 0.6, ease });
     return () => controls.stop();
   }, [value, mv, reduce]);
 
@@ -93,40 +93,9 @@ export function AnimatedNumber({
   return <motion.span className={`tabular-nums ${className ?? ""}`}>{text}</motion.span>;
 }
 
-/** HeroUI Card with a soft radial highlight that follows the cursor. */
-export function SpotlightCard({
-  className = "",
-  children,
-  color = "rgba(20,125,112,0.10)",
-}: {
-  className?: string;
-  children: React.ReactNode;
-  color?: string;
-}) {
-  const ref = useRef<HTMLDivElement>(null);
-  return (
-    <Card
-      ref={ref}
-      onMouseMove={(event: React.MouseEvent<HTMLDivElement>) => {
-        const rect = ref.current?.getBoundingClientRect();
-        if (!rect) return;
-        ref.current!.style.setProperty("--spot-x", `${event.clientX - rect.left}px`);
-        ref.current!.style.setProperty("--spot-y", `${event.clientY - rect.top}px`);
-      }}
-      style={{ "--spot-color": color } as React.CSSProperties}
-      className={`group/spot relative overflow-hidden border border-border/80 shadow-soft transition-[box-shadow,transform,border-color] duration-300 hover:-translate-y-0.5 hover:border-accent/25 hover:shadow-lift ${className}`}
-    >
-      <span
-        aria-hidden
-        className="pointer-events-none absolute inset-0 opacity-0 transition-opacity duration-300 group-hover/spot:opacity-100"
-        style={{
-          background:
-            "radial-gradient(360px circle at var(--spot-x, 50%) var(--spot-y, 0%), var(--spot-color), transparent 65%)",
-        }}
-      />
-      <div className="relative">{children}</div>
-    </Card>
-  );
+/** Plain bordered card. Kept as a named wrapper so every data card on a page shares one look. */
+export function SpotlightCard({ className = "", children }: { className?: string; children: React.ReactNode; color?: string }) {
+  return <Card className={`border border-border shadow-soft ${className}`}>{children}</Card>;
 }
 
 export type SegmentOption<T extends string> = {
@@ -158,7 +127,7 @@ export function SegmentedControl<T extends string>({
     <div
       role="tablist"
       aria-label={ariaLabel}
-      className={`no-scrollbar relative flex max-w-full flex-wrap items-center gap-1 rounded-2xl border border-border bg-surface-secondary/80 p-1 ${className}`}
+      className={`no-scrollbar relative flex max-w-full flex-wrap items-center gap-1 rounded-xl border border-border bg-surface-tertiary p-1 ${className}`}
     >
       {options.map((option) => {
         const active = option.value === value;
@@ -169,15 +138,15 @@ export function SegmentedControl<T extends string>({
             role="tab"
             aria-selected={active}
             onClick={() => onChange(option.value)}
-            className={`relative flex shrink-0 items-center gap-1.5 rounded-xl font-semibold outline-none transition-colors focus-visible:ring-2 focus-visible:ring-accent/40 ${
+            className={`relative flex shrink-0 items-center gap-1.5 rounded-lg font-medium outline-none transition-colors focus-visible:ring-2 focus-visible:ring-accent/40 ${
               size === "sm" ? "px-3 py-1.5 text-xs" : "px-4 py-2 text-sm"
-            } ${active ? "text-white" : "text-text-secondary hover:text-text-primary"}`}
+            } ${active ? "text-text-primary" : "text-text-secondary hover:text-text-primary"}`}
           >
             {active && (
               <motion.span
                 layoutId={`seg-${id}`}
-                className="absolute inset-0 rounded-xl bg-ink shadow-[0_6px_16px_-6px_rgba(9,44,53,0.55)]"
-                transition={{ type: "spring", stiffness: 420, damping: 34 }}
+                className="absolute inset-0 rounded-lg bg-surface shadow-soft ring-1 ring-black/[0.06]"
+                transition={{ duration: 0.2, ease }}
               />
             )}
             <span className="relative z-10 flex items-center gap-1.5">
@@ -185,9 +154,7 @@ export function SegmentedControl<T extends string>({
               {option.label}
               {option.count != null && (
                 <span
-                  className={`rounded-full px-1.5 text-[10px] font-bold tabular-nums ${
-                    active ? "bg-white/15 text-white" : "bg-border/70 text-text-secondary"
-                  }`}
+                  className={`text-xs font-normal tabular-nums ${active ? "text-text-secondary" : "text-text-secondary/70"}`}
                 >
                   {option.count}
                 </span>

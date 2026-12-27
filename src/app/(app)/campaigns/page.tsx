@@ -31,16 +31,16 @@ type RunResult = { sent: number; total: number; skipped: number };
 function PreviewStrip({ preview }: { preview: Preview }) {
   return (
     <motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: "auto" }} exit={{ opacity: 0, height: 0 }} className="overflow-hidden">
-      <div className="mt-3 flex items-center gap-3 rounded-xl bg-accent-soft/60 px-3 py-2.5">
+      <div className="mt-3 flex items-center gap-3 rounded-xl bg-accent-soft px-3 py-2.5">
         <div className="flex -space-x-2">
           {preview.customers.slice(0, 5).map((c) => (
-            <span key={c.id} title={c.name} className="grid size-7 place-items-center rounded-full border-2 border-white bg-white text-[10px] font-bold text-accent-strong">
+            <span key={c.id} title={c.name} className="grid size-7 place-items-center rounded-full border-2 border-white bg-white text-[11px] font-semibold text-accent-strong">
               {initials(c.name)}
             </span>
           ))}
         </div>
         <p className="text-sm text-accent-strong">
-          <span className="font-semibold">{numberFormat.format(preview.count)} pelanggan</span> cocok saat ini
+          <span className="font-medium tabular-nums">{numberFormat.format(preview.count)} pelanggan</span> cocok saat ini
         </p>
       </div>
     </motion.div>
@@ -166,11 +166,11 @@ function Campaigns({ partnerId }: { partnerId: string }) {
       <div className="grid gap-5 xl:grid-cols-[1.25fr_1fr]">
         {/* Create campaign */}
         <FadeIn>
-          <Card className="h-full border border-border/80 p-0 shadow-soft">
+          <Card className="h-full border border-border p-0 shadow-soft">
             <div className="flex items-center gap-3 border-b border-border px-5 py-4">
               <span className="grid size-9 place-items-center rounded-xl bg-accent text-white"><Plus className="size-4" /></span>
               <div>
-                <h2 className="font-heading text-base font-semibold">Kampanye baru</h2>
+                <h2 className="font-heading text-base font-medium">Kampanye baru</h2>
                 <p className="text-xs text-text-secondary">Pilih segmen dan template, lalu simpan.</p>
               </div>
             </div>
@@ -203,8 +203,8 @@ function Campaigns({ partnerId }: { partnerId: string }) {
               </div>
 
               {/* Summary */}
-              <div className="flex flex-col rounded-2xl border border-dashed border-border bg-surface-secondary/70 p-4">
-                <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-text-secondary">Ringkasan</p>
+              <div className="flex flex-col rounded-xl border border-dashed border-border bg-surface-secondary p-4">
+                <p className="text-xs font-medium text-text-secondary">Ringkasan</p>
                 <dl className="mt-3 space-y-3 text-sm">
                   <div className="flex items-start gap-2.5">
                     <Filter className="mt-0.5 size-4 shrink-0 text-text-secondary" />
@@ -244,7 +244,7 @@ function Campaigns({ partnerId }: { partnerId: string }) {
                       initial={{ opacity: 0, y: 6 }}
                       animate={{ opacity: 1, y: 0 }}
                       exit={{ opacity: 0 }}
-                      className="mt-4 rounded-2xl rounded-tl-md bg-white p-3 text-[13px] leading-5 text-text-primary shadow-soft ring-1 ring-border"
+                      className="mt-4 rounded-xl rounded-tl-sm bg-white p-3 text-sm leading-5 text-text-primary ring-1 ring-border"
                     >
                       {selectedTemplate.body}
                     </motion.div>
@@ -267,10 +267,10 @@ function Campaigns({ partnerId }: { partnerId: string }) {
 
         {/* Segments */}
         <FadeIn delay={0.08}>
-          <Card className="h-full border border-border/80 p-0 shadow-soft">
+          <Card className="h-full border border-border p-0 shadow-soft">
             <div className="flex items-center justify-between gap-3 border-b border-border px-5 py-4">
               <div>
-                <h2 className="font-heading text-base font-semibold">Segmen pelanggan</h2>
+                <h2 className="font-heading text-base font-medium">Segmen pelanggan</h2>
                 <p className="text-xs text-text-secondary">Aturan dievaluasi saat kampanye dijalankan.</p>
               </div>
               <Button size="sm" variant="secondary" onPress={createSegment} isDisabled={creatingSegment || !partnerId}>
@@ -284,7 +284,7 @@ function Campaigns({ partnerId }: { partnerId: string }) {
                 <EmptyState icon={<Filter className="size-6" />} title="Belum ada segmen" description="Buat segmen demo untuk mencoba alur kampanye." />
               )}
               {segments?.map((s) => (
-                <div key={s.id} className="rounded-2xl border border-border p-4 transition-colors hover:border-accent/30">
+                <div key={s.id} className="rounded-xl border border-border p-4 transition-colors hover:border-text-secondary/25">
                   <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0">
                       <p className="font-medium text-text-primary">{s.name}</p>
@@ -312,12 +312,12 @@ function Campaigns({ partnerId }: { partnerId: string }) {
       {/* Campaign list */}
       <section className="space-y-3">
         <div className="flex items-center justify-between">
-          <h2 className="font-heading text-lg font-semibold">Daftar kampanye</h2>
+          <h2 className="font-heading text-lg font-medium">Daftar kampanye</h2>
           {campaigns && <span className="text-sm text-text-secondary">{campaigns.length} kampanye</span>}
         </div>
         {!campaigns && !error && <Card className="p-5"><SkeletonRows rows={3} /></Card>}
         {campaigns?.length === 0 && (
-          <Card className="border border-border/80 shadow-soft">
+          <Card className="border border-border shadow-soft">
             <EmptyState icon={<Megaphone className="size-6" />} title="Belum ada kampanye" description="Simpan kampanye pertama dari formulir di atas." />
           </Card>
         )}
@@ -330,11 +330,11 @@ function Campaigns({ partnerId }: { partnerId: string }) {
             const result = results[c.id];
             return (
               <StaggerItem key={c.id}>
-                <Card className="h-full border border-border/80 p-0 shadow-soft transition-shadow hover:shadow-lift">
+                <Card className="h-full border border-border p-0 shadow-soft transition-colors hover:border-text-secondary/25">
                   <div className="flex h-full flex-col p-5">
                     <div className="flex items-start justify-between gap-3">
                       <div className="min-w-0">
-                        <p className="truncate font-heading text-base font-semibold">{c.name}</p>
+                        <p className="truncate font-heading text-base font-medium">{c.name}</p>
                         <p className="mt-0.5 line-clamp-2 text-sm text-text-secondary">{c.goal}</p>
                       </div>
                       <Pill tone={status.tone} dot={c.status === "SENT"}>{status.label}</Pill>
@@ -354,8 +354,8 @@ function Campaigns({ partnerId }: { partnerId: string }) {
                         ["Konversi", converted],
                       ].map(([label, value]) => (
                         <div key={label as string}>
-                          <p className="font-heading text-lg font-semibold tabular-nums">{value}</p>
-                          <p className="text-[11px] text-text-secondary">{label}</p>
+                          <p className="font-heading text-lg font-medium tabular-nums">{value}</p>
+                          <p className="text-xs text-text-secondary">{label}</p>
                         </div>
                       ))}
                     </div>
