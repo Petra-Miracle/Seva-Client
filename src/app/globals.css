@@ -132,3 +132,12 @@ body {
     outline-color: #8fe4cc;
   }
 }
+
+/* HeroUI defaults: 32px cards and pill buttons. Bring them onto the app's
+   radius scale (cards 16, controls 10) so nested radii line up. */
+.card {
+  border-radius: var(--radius-card);
+}
+.button {
+  border-radius: var(--radius-control);
+}

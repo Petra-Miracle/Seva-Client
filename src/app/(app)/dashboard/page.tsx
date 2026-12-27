@@ -300,7 +300,7 @@ export default function DashboardPage() {
           borderColor: C.ink,
           backgroundColor: "transparent",
           fill: false,
-          tension: 0.42,
+          cubicInterpolationMode: "monotone" as const,
           borderWidth: 2,
           pointRadius: 0,
           pointHoverRadius: 5,
@@ -314,7 +314,7 @@ export default function DashboardPage() {
           borderColor: C.accent,
           backgroundColor: verticalGradient(C.accent, 0.16),
           fill: true,
-          tension: 0.42,
+          cubicInterpolationMode: "monotone" as const,
           borderWidth: 2.5,
           pointRadius: 0,
           pointHoverRadius: 5,
@@ -328,7 +328,7 @@ export default function DashboardPage() {
           borderColor: C.serve,
           backgroundColor: "transparent",
           borderDash: [5, 5],
-          tension: 0.42,
+          cubicInterpolationMode: "monotone" as const,
           borderWidth: 2,
           pointRadius: 0,
           pointHoverRadius: 4,
@@ -338,7 +338,7 @@ export default function DashboardPage() {
           data: daily.map((d) => d.agent),
           borderColor: C.amber,
           backgroundColor: "transparent",
-          tension: 0.42,
+          cubicInterpolationMode: "monotone" as const,
           borderWidth: 2,
           pointRadius: 0,
           pointHoverRadius: 4,
@@ -364,7 +364,7 @@ export default function DashboardPage() {
         beginAtZero: true,
         grid: { color: C.grid },
         border: { display: false },
-        ticks: { color: C.tick, precision: 0, font: { size: 11 }, padding: 8 },
+        ticks: { color: C.tick, precision: 0, maxTicksLimit: 5, font: { size: 11 }, padding: 8 },
       },
     },
   };
@@ -379,9 +379,9 @@ export default function DashboardPage() {
           data: data ? [data.acquire.leads, data.acquire.subscriptions, data.acquire.activeSubscriptions ?? 0] : [],
           backgroundColor: ["#cfd5d6", "#97a1a3", C.accent],
           hoverBackgroundColor: ["#c2c9ca", "#899395", "#0f6a5e"],
-          borderRadius: 6,
+          borderRadius: 4,
           borderSkipped: false as const,
-          barThickness: 20,
+          barThickness: 16,
         },
       ],
     }),
@@ -407,15 +407,15 @@ export default function DashboardPage() {
         data: replies ? [aiPercent, botPercent, agentPercent] : [100],
         backgroundColor: replies ? [C.accent, C.serve, C.amber] : ["#eceff0"],
         hoverBackgroundColor: replies ? ["#0f6a5e", "#899395", "#c48b45"] : ["#e2e6e6"],
-        borderWidth: 0,
-        borderRadius: replies ? 6 : 0,
-        spacing: replies ? 2 : 0,
+        borderWidth: replies ? 2 : 0,
+        borderColor: "#ffffff",
+        borderRadius: 0,
       },
     ],
   };
 
   const doughnutOptions: ChartOptions<"doughnut"> = {
-    cutout: "76%",
+    cutout: "80%",
     animation: { animateRotate: true, duration: 1100, easing: "easeOutQuart" },
     plugins: { legend: { display: false }, tooltip: { ...tooltip, callbacks: { label: (item) => ` ${item.label}: ${item.parsed}%` } } },
   };
@@ -514,8 +514,8 @@ export default function DashboardPage() {
       </Stagger>
 
       <section className="grid gap-5 xl:grid-cols-[1.7fr_1fr]">
-        <Card className="border border-border shadow-soft">
-          <div className="p-5 md:p-6">
+        <Card className="border border-border p-0 shadow-soft">
+          <div className="flex h-full flex-col p-5 md:p-6">
             <div className="mb-5 flex flex-wrap items-start justify-between gap-3">
               <div>
                 <p className="text-xs text-text-secondary">Aktivitas percakapan</p>
@@ -536,7 +536,7 @@ export default function DashboardPage() {
                 ))}
               </div>
             </div>
-            <div className="relative h-[240px] sm:h-[280px]">
+            <div className="relative h-[260px] flex-1 sm:min-h-[300px]">
               {data && hasTrend ? (
                 <Line data={lineData} options={lineOptions} aria-label="Grafik tren pesan harian" role="img" />
               ) : (
@@ -546,7 +546,7 @@ export default function DashboardPage() {
           </div>
         </Card>
 
-        <Card className="border border-border shadow-soft">
+        <Card className="border border-border p-0 shadow-soft">
           <div className="flex h-full flex-col p-5 md:p-6">
             <p className="text-xs text-text-secondary">Efisiensi AI</p>
             <h2 className="mt-1.5 font-heading text-lg font-semibold text-text-primary">Siapa yang membalas</h2>
@@ -590,7 +590,7 @@ export default function DashboardPage() {
 
       <Stagger className="grid gap-5 lg:grid-cols-3">
         <StaggerItem>
-          <Card className="h-full border border-border shadow-soft">
+          <Card className="h-full border border-border p-0 shadow-soft">
             <div className="p-5 md:p-6">
               <div className="flex items-center justify-between">
                 <Pill tone="accent" dot>Dapatkan</Pill>
@@ -606,7 +606,7 @@ export default function DashboardPage() {
         </StaggerItem>
 
         <StaggerItem>
-          <Card className="h-full border border-border shadow-soft">
+          <Card className="h-full border border-border p-0 shadow-soft">
             <div className="p-5 md:p-6">
               <div className="flex items-center justify-between">
                 <Pill tone="serve" dot>Layani</Pill>
@@ -630,7 +630,7 @@ export default function DashboardPage() {
         </StaggerItem>
 
         <StaggerItem>
-          <Card className="h-full border border-border shadow-soft">
+          <Card className="h-full border border-border p-0 shadow-soft">
             <div className="p-5 md:p-6">
               <div className="flex items-center justify-between">
                 <Pill tone="retain" dot>Pertahankan</Pill>
@@ -655,7 +655,7 @@ export default function DashboardPage() {
 
       <Stagger className="grid gap-5 lg:grid-cols-2">
         <StaggerItem>
-          <Card className="h-full border border-border shadow-soft">
+          <Card className="h-full border border-border p-0 shadow-soft">
             <div className="p-5 md:p-6">
               <div className="flex items-center justify-between">
                 <Pill tone="serve" dot>Layani</Pill>
@@ -704,7 +704,7 @@ export default function DashboardPage() {
         </StaggerItem>
 
         <StaggerItem>
-          <Card className="h-full border border-border shadow-soft">
+          <Card className="h-full border border-border p-0 shadow-soft">
             <div className="p-5 md:p-6">
               <div className="flex items-center justify-between">
                 <Pill tone="warning" dot>Proaktif</Pill>

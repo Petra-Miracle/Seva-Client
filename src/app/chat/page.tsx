@@ -30,7 +30,7 @@ import { useInterval } from "@/hooks/useInterval";
 import { api, errorMessage, isAbort } from "@/lib/api";
 import { clock, CONVERSATION_STATUS, SENDER_HINT, senderLabel } from "@/lib/format";
 import { useChannelEvents } from "@/lib/realtime";
-import { Logo } from "@/components/layout/Logo";
+import { Logo, LogoMark } from "@/components/layout/Logo";
 import AppSelect from "@/components/ui/AppSelect";
 import Pill from "@/components/ui/Pill";
 import RichContent, { isRich, type ChatAction, type ChatMessage } from "@/components/chat/RichContent";
@@ -424,7 +424,7 @@ function Chat() {
             <ArrowLeft className="size-4" />
           </Link>
           <span className="relative grid size-9 shrink-0 place-items-center rounded-lg bg-ink text-mint-strong">
-            <Sparkles className="size-4" strokeWidth={1.75} />
+            <LogoMark />
             <span
               className={`absolute -bottom-0.5 -right-0.5 size-3 rounded-full border-2 border-white ${
                 status === "BOT" ? "bg-success" : status === "NEEDS_HUMAN" ? "bg-warning" : "bg-accent"

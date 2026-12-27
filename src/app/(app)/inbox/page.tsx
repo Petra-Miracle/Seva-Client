@@ -345,7 +345,6 @@ function Inbox({ partnerId }: { partnerId: string }) {
               const active = selectedId === c.id;
               const last = c.messages?.[0];
               const s = CONVERSATION_STATUS[c.status];
-              const st = STAGE[c.stage];
               return (
                 <motion.button
                   layout
@@ -369,11 +368,11 @@ function Inbox({ partnerId }: { partnerId: string }) {
                     <p className="mt-0.5 truncate text-xs text-text-secondary">
                       {last ? `${last.sender === "CUSTOMER" ? "" : `${SENDER_LABEL[last.sender] ?? last.sender}: `}${last.content}` : "Belum ada pesan"}
                     </p>
-                    <div className="mt-2 flex flex-wrap gap-1.5">
+                    {/* One line per row: status first, then priority and mood. The stage tag lives in the detail header. */}
+                    <div className="mt-2 flex gap-1.5 overflow-hidden whitespace-nowrap">
+                      {s && <Pill tone={s.tone} size="xs" dot={c.status === "NEEDS_HUMAN"}>{s.label}</Pill>}
                       {c.priority && c.priority !== "NORMAL" && <Pill tone={PRIORITY[c.priority].tone} size="xs">{PRIORITY[c.priority].label}</Pill>}
                       {c.sentimentEnd && <Pill tone={SENTIMENT[c.sentimentEnd].tone} size="xs">{SENTIMENT[c.sentimentEnd].label}</Pill>}
-                      {st && <Pill tone={st.tone} size="xs">{st.label}</Pill>}
-                      {s && <Pill tone={s.tone} size="xs" dot={c.status === "NEEDS_HUMAN"}>{s.label}</Pill>}
                     </div>
                   </div>
                 </motion.button>

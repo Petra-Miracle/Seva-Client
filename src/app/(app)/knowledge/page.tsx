@@ -8,7 +8,6 @@ import { usePartner } from "@/hooks/usePartner";
 import { api, errorMessage } from "@/lib/api";
 import { rupiah } from "@/lib/format";
 import PageHeader from "@/components/ui/PageHeader";
-import Pill from "@/components/ui/Pill";
 import { SegmentedControl, SpotlightCard, Stagger, StaggerItem } from "@/components/ui/motion";
 import { EmptyState, ErrorBanner, SkeletonRows } from "@/components/ui/States";
 
@@ -16,13 +15,14 @@ type Faq = { id: string; category: string; question: string; answer: string; key
 type Pkg = { id: string; name: string; speedMbps: number; monthlyPrice: number; installFee: number; contractMonths?: number };
 type Tab = "faq" | "pkg";
 
-function FaqItem({ faq, open, onToggle }: { faq: Faq; open: boolean; onToggle: () => void }) {
+function FaqItem({ faq, open, onToggle, showCategory }: { faq: Faq; open: boolean; onToggle: () => void; showCategory: boolean }) {
   return (
-    <div className={`overflow-hidden rounded-xl border bg-surface transition-colors ${open ? "border-text-secondary/25" : "border-border hover:border-text-secondary/25"}`}>
-      <button type="button" onClick={onToggle} aria-expanded={open} className="flex w-full items-start gap-3 px-4 py-3.5 text-left outline-none focus-visible:ring-2 focus-visible:ring-accent/40">
+    <div className={`transition-colors ${open ? "bg-surface-secondary" : "hover:bg-surface-secondary"}`}>
+      <button type="button" onClick={onToggle} aria-expanded={open} className="flex w-full items-start gap-3 px-5 py-4 text-left outline-none focus-visible:ring-2 focus-visible:ring-accent/40">
         <span className="min-w-0 flex-1">
           <span className="text-sm font-medium text-text-primary">{faq.question}</span>
         </span>
+        {showCategory && <span className="mt-px hidden shrink-0 text-xs text-text-secondary sm:block">{faq.category}</span>}
         <motion.span animate={{ rotate: open ? 180 : 0 }} className="mt-0.5 text-text-secondary">
           <ChevronDown className="size-4" />
         </motion.span>
@@ -35,7 +35,7 @@ function FaqItem({ faq, open, onToggle }: { faq: Faq; open: boolean; onToggle: (
             exit={{ height: 0, opacity: 0 }}
             transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
           >
-            <div className="border-t border-dashed border-border px-4 pb-4 pt-3">
+            <div className="px-5 pb-5">
               <p className="whitespace-pre-line text-sm leading-6 text-text-secondary">{faq.answer}</p>
               {faq.keywords && faq.keywords.length > 0 && (
                 <div className="mt-3 flex flex-wrap gap-1.5">
@@ -154,13 +154,10 @@ function Knowledge({ partnerId }: { partnerId: string }) {
                   <EmptyState icon={<Search className="size-6" />} title="Tidak ada FAQ yang cocok" description="Pertanyaan seperti ini akan diserahkan bot ke CS." />
                 </Card>
               )}
-              <Stagger className="space-y-2.5" key={`${category}:${query}`}>
+              <Stagger className={visibleFaqs.length ? "divide-y divide-border overflow-hidden rounded-2xl border border-border bg-surface shadow-soft" : ""} key={`${category}:${query}`}>
                 {visibleFaqs.map((f) => (
                   <StaggerItem key={f.id}>
-                    <div className="mb-1 flex items-center gap-2">
-                      {category === "ALL" && <Pill tone="accent" size="xs">{f.category}</Pill>}
-                    </div>
-                    <FaqItem faq={f} open={openId === f.id} onToggle={() => setOpenId(openId === f.id ? null : f.id)} />
+                    <FaqItem faq={f} showCategory={category === "ALL"} open={openId === f.id} onToggle={() => setOpenId(openId === f.id ? null : f.id)} />
                   </StaggerItem>
                 ))}
               </Stagger>

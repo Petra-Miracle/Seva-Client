@@ -95,7 +95,7 @@ export function AnimatedNumber({
 
 /** Plain bordered card. Kept as a named wrapper so every data card on a page shares one look. */
 export function SpotlightCard({ className = "", children }: { className?: string; children: React.ReactNode; color?: string }) {
-  return <Card className={`border border-border shadow-soft ${className}`}>{children}</Card>;
+  return <Card className={`border border-border p-0 shadow-soft ${className}`}>{children}</Card>;
 }
 
 export type SegmentOption<T extends string> = {
@@ -127,7 +127,7 @@ export function SegmentedControl<T extends string>({
     <div
       role="tablist"
       aria-label={ariaLabel}
-      className={`no-scrollbar relative flex max-w-full flex-wrap items-center gap-1 rounded-xl border border-border bg-surface-tertiary p-1 ${className}`}
+      className={`no-scrollbar relative flex max-w-full items-center gap-1 overflow-x-auto rounded-xl border border-border bg-surface-tertiary p-1 ${className}`}
     >
       {options.map((option) => {
         const active = option.value === value;
@@ -139,7 +139,7 @@ export function SegmentedControl<T extends string>({
             aria-selected={active}
             onClick={() => onChange(option.value)}
             className={`relative flex shrink-0 items-center gap-1.5 rounded-lg font-medium outline-none transition-colors focus-visible:ring-2 focus-visible:ring-accent/40 ${
-              size === "sm" ? "px-3 py-1.5 text-xs" : "px-4 py-2 text-sm"
+              size === "sm" ? "px-2.5 py-1.5 text-xs" : "px-4 py-2 text-sm"
             } ${active ? "text-text-primary" : "text-text-secondary hover:text-text-primary"}`}
           >
             {active && (

@@ -175,13 +175,14 @@ function Outages({ partnerId }: { partnerId: string }) {
               </TextField>
               <div className="grid gap-4 sm:grid-cols-2">
                 <div className="flex flex-col gap-1">
-                  <label htmlFor="outage-start" className="text-sm font-medium">Mulai sejak (kosongkan = sekarang)</label>
-                  <div className="flex gap-2">
-                    <Input id="outage-start" type="datetime-local" value={form.startedAt} onChange={(e) => setForm((f) => ({ ...f, startedAt: e.target.value }))} className="min-w-0 flex-1" />
-                    <Button size="sm" variant="secondary" className="h-auto shrink-0" onPress={() => setForm((f) => ({ ...f, startedAt: localInput(new Date()) }))}>
+                  <div className="flex items-baseline justify-between gap-2">
+                    <label htmlFor="outage-start" className="text-sm font-medium">Mulai sejak</label>
+                    <button type="button" className="rounded text-xs font-medium text-accent-strong transition-colors hover:text-accent" onClick={() => setForm((f) => ({ ...f, startedAt: localInput(new Date()) }))}>
                       Isi jam sekarang
-                    </Button>
+                    </button>
                   </div>
+                  <Input id="outage-start" type="datetime-local" value={form.startedAt} onChange={(e) => setForm((f) => ({ ...f, startedAt: e.target.value }))} />
+                  <p className="text-xs text-text-secondary">Kosongkan untuk memakai waktu sekarang</p>
                 </div>
                 <div className="flex flex-col gap-1">
                   <label htmlFor="outage-restore" className="text-sm font-medium">Estimasi pulih (opsional)</label>
