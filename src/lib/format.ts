@@ -222,3 +222,20 @@ export function partnerNote(name?: string | null): string | undefined {
   const note = match[1].replace(/,?\s*demo\s*$/i, "").trim();
   return note ? note.charAt(0).toUpperCase() + note.slice(1) : undefined;
 }
+
+/** Progress 3 Fase 5: outage incident type. */
+export const INCIDENT_TYPE: Record<string, string> = {
+  UNPLANNED: "Mendadak",
+  PLANNED: "Terjadwal",
+};
+
+/** Progress 3 Fase 6: where a conversation came from. */
+export const CONVERSATION_SOURCE: Record<string, string> = {
+  QR_ROUTER: "QR router",
+  WEB_WIDGET: "Website",
+  APP_LINK: "Aplikasi",
+  INVOICE_EMAIL: "Tagihan/email",
+  CALL_CENTER: "Call center",
+  CAMPAIGN: "Kampanye",
+  DIRECT: "Langsung",
+};

@@ -41,12 +41,17 @@ import { Logo } from "@/components/layout/Logo";
 import AppSelect from "@/components/ui/AppSelect";
 import Pill from "@/components/ui/Pill";
 import RichContent, { isRich, type ChatAction, type ChatMessage } from "@/components/chat/RichContent";
+import { ENTRY_OPTIONS, entryBySlug } from "@/lib/entryPoints";
 
 const profiles = [
   { id: "baru", label: "Pelanggan baru", hint: "Belum berlangganan" },
   { id: "aktif", label: "Pelanggan aktif", hint: "Punya paket & tagihan" },
   { id: "pasif", label: "Pelanggan pasif", hint: "Lama tidak aktif" },
+  // Progress 3 Fase 6: a subscriber's first chat, which runs the two-consent activation.
+  { id: "aktivasi", label: "Pertama kali chat", hint: "Sudah berlangganan, belum aktivasi" },
 ];
+
+const entryItems = ENTRY_OPTIONS.map((e) => ({ id: e.slug, label: e.label }));
 
 type Suggestion = { label: string; detail: string; icon: React.ReactNode; tone: string; send?: string; action?: ChatAction };
 
@@ -221,6 +226,8 @@ function Chat() {
   const [text, setText] = useState("");
   const [sending, setSending] = useState(false);
   const [profile, setProfile] = useState("baru");
+  // Progress 3 Fase 6: entry point the session starts from (?src=..., or "Masuk dari").
+  const [entry, setEntry] = useState("direct");
   const [recording, setRecording] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -233,15 +240,24 @@ function Chat() {
   const chunks = useRef<Blob[]>([]);
   const scrollRef = useRef<HTMLDivElement>(null);
   const pendingSeq = useRef(0);
+  /*
+   * The message being sent, shown at once. A poll or realtime refresh that started before the send can
+   * land while the POST is still running; without this it would replace the list with the server copy
+   * (no message yet) and the chat would jump back to the welcome screen.
+   */
+  const pendingRef = useRef<ChatMessage | null>(null);
+  const sendingRef = useRef(false);
   const conversationId = session?.partnerId === partnerId ? session.id : null;
   const customerNumber = conversationId ? session?.customerNumber ?? null : null;
   const visibleMessages = useMemo(() => (conversationId ? messages : []), [conversationId, messages]);
   const creatingSession = Boolean(partnerId && !conversationId && sessionFailure?.partnerId !== partnerId);
 
   const createSession = useCallback(
-    async (nextProfile: string) => {
+    async (nextProfile: string, nextEntry?: string) => {
       if (!partnerId) return;
+      const source = nextEntry ?? entry;
       setProfile(nextProfile);
+      setEntry(source);
       setSession(null);
       setSessionFailure(null);
       setError(null);
@@ -250,31 +266,42 @@ function Chat() {
       try {
         const response = await api<SessionResponse>("/api/chat/sessions", {
           method: "POST",
-          body: JSON.stringify({ partnerId, profile: nextProfile }),
+          body: JSON.stringify({ partnerId, profile: nextProfile, source }),
         });
         setMessages([]);
         setDemoMode(!!response.demoMode);
         setSession({ partnerId, id: response.conversation.id, customerNumber: response.customer?.customerNumber });
+        // The entry point's prefilled text waits in the composer, like a wa.me link.
+        const prefill = entryBySlug(source)?.prefill;
+        if (prefill) setText(prefill);
       } catch (cause) {
         const message = errorMessage(cause, "Percakapan baru gagal dibuat.");
         setSessionFailure({ partnerId, message });
         setError(message);
       }
     },
-    [partnerId],
+    [partnerId, entry],
   );
 
   useEffect(() => {
     if (!partnerId) return;
     const controller = new AbortController();
+    // /chat?src=qr-router: start from that entry point as a subscriber's first chat.
+    const start = entryBySlug(new URLSearchParams(window.location.search).get("src"));
+    const startProfile = start?.prefill ? "aktivasi" : "baru";
     api<SessionResponse>("/api/chat/sessions", {
       method: "POST",
-      body: JSON.stringify({ partnerId, profile: "baru" }),
+      body: JSON.stringify({ partnerId, profile: startProfile, source: start?.slug ?? "direct" }),
       signal: controller.signal,
     }).then(
       (response) => {
         setDemoMode(!!response.demoMode);
         setSession({ partnerId, id: response.conversation.id, customerNumber: response.customer?.customerNumber });
+        if (start) {
+          setProfile(startProfile);
+          setEntry(start.slug);
+          if (start.prefill) setText(start.prefill);
+        }
       },
       (cause: unknown) => {
         if (isAbort(cause)) return;
@@ -291,7 +318,11 @@ function Chat() {
   const refresh = useCallback(async (id: string) => {
     const response = await api<{ status: string; csOpensLabel?: string | null; messages?: ChatMessage[] }>(`/api/conversations/${id}`, { headers: demoHeaders() });
     setMessages((current) => {
-      const next = response.messages || [];
+      const server = response.messages || [];
+      const pending = pendingRef.current;
+      // Keep the optimistic message until the server list contains it.
+      const caughtUp = !pending || server.some((m) => m.sender === "CUSTOMER" && m.content === pending.content && Date.parse(m.createdAt ?? "") >= Date.parse(pending.createdAt ?? "") - 60_000);
+      const next = caughtUp ? server : [...server, pending];
       return next.length === current.length && next.at(-1)?.id === current.at(-1)?.id ? current : next;
     });
     setStatus(response.status);
@@ -299,16 +330,16 @@ function Chat() {
   }, [demoHeaders]);
 
   useInterval(() => {
-    if (conversationId && !sending) void refresh(conversationId).catch(() => {});
+    if (conversationId && !sendingRef.current) void refresh(conversationId).catch(() => {});
   }, conversationId ? 3500 : null);
 
   useChannelEvents(conversationId ? `conversation-${conversationId}` : null, ["message:new", "conversation:status"], () => {
-    if (conversationId && !sending) void refresh(conversationId).catch(() => {});
+    if (conversationId && !sendingRef.current) void refresh(conversationId).catch(() => {});
   });
   // Fase 4: technician status changes made in /tickets show up here right away.
   useChannelEvents(partnerId ? `partner-${partnerId}-visits` : null, ["visit:updated"], (_event, data) => {
     const target = (data as { conversationId?: string | null } | null)?.conversationId;
-    if (conversationId && !sending && (!target || target === conversationId)) void refresh(conversationId).catch(() => {});
+    if (conversationId && !sendingRef.current && (!target || target === conversationId)) void refresh(conversationId).catch(() => {});
   });
 
   useEffect(() => {
@@ -329,22 +360,28 @@ function Chat() {
   const post = async (body: Record<string, string>) => {
     if (!conversationId || sending) return;
     setSending(true);
+    sendingRef.current = true;
     setWorking(describeWork(body));
     setError(null);
     const pendingId = `pending-${++pendingSeq.current}`;
     const shown = body.text ?? body.label;
     if (shown) {
-      setMessages((current) => [...current, { id: pendingId, sender: "CUSTOMER", type: "TEXT", content: shown, createdAt: nowIso() }]);
+      const pending: ChatMessage = { id: pendingId, sender: "CUSTOMER", type: "TEXT", content: shown, createdAt: nowIso() };
+      pendingRef.current = pending;
+      setMessages((current) => [...current, pending]);
     }
     try {
       await api(`/api/chat/${conversationId}/messages`, { method: "POST", body: JSON.stringify(body), headers: demoHeaders() });
+      pendingRef.current = null;
       await refresh(conversationId);
       return true;
     } catch (cause) {
+      pendingRef.current = null;
       setMessages((current) => current.filter((m) => m.id !== pendingId));
       setError(errorMessage(cause, "Pesan gagal dikirim."));
       return false;
     } finally {
+      sendingRef.current = false;
       setSending(false);
     }
   };
@@ -364,17 +401,27 @@ function Chat() {
 
   const sendMedia = async (file: File) => {
     if (!conversationId || sending) return;
+    const isImage = file.type.startsWith("image");
     setSending(true);
-    setWorking(describeWork({ media: file.type.startsWith("image") ? "image" : "audio" }));
+    sendingRef.current = true;
+    setWorking(describeWork({ media: isImage ? "image" : "audio" }));
     setError(null);
+    // Same as text: the attachment bubble shows at once while the upload and reply run.
+    const pending: ChatMessage = { id: `pending-${++pendingSeq.current}`, sender: "CUSTOMER", type: isImage ? "IMAGE" : "AUDIO", content: isImage ? "[foto]" : "[voice note]", createdAt: nowIso() };
+    pendingRef.current = pending;
+    setMessages((current) => [...current, pending]);
     try {
       const formData = new FormData();
       formData.append("file", file);
       await api(`/api/chat/${conversationId}/media`, { method: "POST", body: formData, headers: demoHeaders() });
+      pendingRef.current = null;
       await refresh(conversationId);
     } catch (cause) {
+      pendingRef.current = null;
+      setMessages((current) => current.filter((m) => m.id !== pending.id));
       setError(errorMessage(cause, "Lampiran gagal dikirim."));
     } finally {
+      sendingRef.current = false;
       setSending(false);
     }
   };
@@ -644,6 +691,18 @@ function Chat() {
               );
             })}
           </div>
+          <div className="mt-3 px-2.5">
+            <p className="mb-1.5 text-xs text-white/50">Masuk dari</p>
+            <AppSelect
+              ariaLabel="Masuk dari"
+              items={entryItems}
+              value={entry}
+              onChange={(id) => id && id !== entry && void createSession(profile, id)}
+              isDisabled={creatingSession || !partnerId}
+              className="w-full"
+              triggerClassName="!h-9 !rounded-[9px] !border-white/15 !bg-white/[0.07] !text-[13px] !font-medium !text-white !shadow-none hover:!bg-white/[0.12] [&_*]:!text-white"
+            />
+          </div>
           {customerNumber && <DemoCustomerId customerNumber={customerNumber} tone="dark" />}
           {demoMode && <AfterHoursSwitch on={afterHours} onChange={setAfterHours} tone="dark" />}
         </div>
@@ -796,6 +855,15 @@ function Chat() {
                       items={profiles.map((p) => ({ id: p.id, label: p.label, description: p.hint }))}
                       value={profile}
                       onChange={(id) => id && id !== profile && void createSession(id)}
+                      isDisabled={creatingSession || !partnerId}
+                      className="min-w-0"
+                      triggerClassName="!h-8 !min-w-0 !gap-1.5 !border-0 !bg-transparent !px-2 !text-sm !font-medium !text-text-secondary !shadow-none hover:!bg-surface-secondary"
+                    />
+                    <AppSelect
+                      ariaLabel="Masuk dari"
+                      items={entryItems}
+                      value={entry}
+                      onChange={(id) => id && id !== entry && void createSession(profile, id)}
                       isDisabled={creatingSession || !partnerId}
                       className="min-w-0"
                       triggerClassName="!h-8 !min-w-0 !gap-1.5 !border-0 !bg-transparent !px-2 !text-sm !font-medium !text-text-secondary !shadow-none hover:!bg-surface-secondary"
@@ -1072,6 +1140,22 @@ function Chat() {
                     );
                   })}
                 </div>
+              </div>
+
+              <div className="mt-4">
+                <p className="mb-2 text-xs font-medium text-text-primary">Masuk dari</p>
+                <AppSelect
+                  ariaLabel="Masuk dari"
+                  items={entryItems}
+                  value={entry}
+                  onChange={(id) => {
+                    if (!id || id === entry) return;
+                    setMenuOpen(false);
+                    void createSession(profile, id);
+                  }}
+                  isDisabled={creatingSession || !partnerId}
+                  className="w-full"
+                />
               </div>
 
               {customerNumber && <DemoCustomerId customerNumber={customerNumber} tone="light" />}

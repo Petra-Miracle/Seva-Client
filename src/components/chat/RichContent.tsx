@@ -33,6 +33,12 @@ type Payload = {
   title?: string;
   startedAt?: string;
   estimatedRestoreAt?: string | null;
+  /** Progress 3 Fase 5: maintenance notice (template maintenance_notice). */
+  stage?: "PRE_NOTICE" | "START";
+  scheduledStart?: string | null;
+  scheduledEnd?: string | null;
+  /** outage_resolved after a planned maintenance. */
+  planned?: boolean;
   /** Campaign template category; MARKETING messages carry the "Berhenti promo" button. */
   category?: string;
   /** Fase 4: schedule form (date list + 3 slots). */
@@ -55,6 +61,9 @@ export type Visit = {
 
 const dayTime = new Intl.DateTimeFormat("id-ID", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
 const at = (iso?: string | null) => (iso ? dayTime.format(new Date(iso)) : null);
+/** Maintenance windows are announced in WIB, so the card shows WIB whatever the device zone is. */
+const wibTime = new Intl.DateTimeFormat("id-ID", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", hour12: false, timeZone: "Asia/Jakarta" });
+const atWib = (iso?: string | null) => (iso ? `${wibTime.format(new Date(iso)).replace(/(\d{2})[.:](\d{2})$/, "$1.$2")} WIB` : null);
 
 const payloadOf = (message: ChatMessage) => (message.payload && typeof message.payload === "object" ? message.payload : {}) as Payload;
 
@@ -216,6 +225,7 @@ export function isRich(message: ChatMessage) {
   return (
     ((message.type === "BUTTONS" || message.type === "TEMPLATE") && Array.isArray(p.buttons)) ||
     p.template === "outage_notice" ||
+    p.template === "maintenance_notice" ||
     (p.template === "visit_update" && !!p.visit) ||
     (message.type === "CARD" && !!p.visitSchedule) ||
     (message.type === "CARD" && (p.areas || p.packages || p.slots || p.invoice || p.ticket)) ||
@@ -279,6 +289,32 @@ export default function RichContent({
     );
   }
 
+  if (p.template === "maintenance_notice") {
+    const running = p.stage === "START";
+    return (
+      <div className="min-w-[230px] max-w-sm">
+        <div className="mb-2 flex items-center justify-between gap-3">
+          <p className="flex items-center gap-1.5 text-xs font-medium text-text-secondary">
+            <Wrench className="size-3.5" /> Maintenance terjadwal
+          </p>
+          <Pill tone={running ? "warning" : "neutral"} size="xs" dot>{running ? "Sedang berjalan" : "Akan datang"}</Pill>
+        </div>
+        {p.title && <p className="font-heading text-[15px] font-semibold leading-snug text-text-primary">{p.title}</p>}
+        <dl className="mt-2.5 grid grid-cols-2 gap-2 text-xs">
+          <div className="rounded-lg border border-border/70 bg-canvas px-2.5 py-1.5">
+            <dt className="flex items-center gap-1 text-text-secondary"><CalendarClock className="size-3" /> Mulai</dt>
+            <dd className="mt-0.5 font-semibold tabular-nums text-text-primary">{atWib(p.scheduledStart) ?? "—"}</dd>
+          </div>
+          <div className="rounded-lg border border-border/70 bg-canvas px-2.5 py-1.5">
+            <dt className="flex items-center gap-1 text-text-secondary"><CheckCircle2 className="size-3" /> {running ? "Estimasi selesai" : "Selesai"}</dt>
+            <dd className="mt-0.5 font-semibold tabular-nums text-text-primary">{atWib(p.scheduledEnd) ?? "—"}</dd>
+          </div>
+        </dl>
+        <p className="mt-2.5 whitespace-pre-wrap text-sm leading-6">{message.content}</p>
+      </div>
+    );
+  }
+
   if (p.template === "visit_update" && p.visit) return <VisitStatusCard visit={p.visit} content={message.content} />;
 
   if (message.type === "CARD" && p.visitSchedule) {
@@ -301,7 +337,7 @@ export default function RichContent({
         )}
         {p.template === "outage_resolved" && (
           <p className="mb-1.5 flex items-center gap-1.5 text-xs font-medium text-success-fg">
-            <CheckCircle2 className="size-3.5" /> Jaringan pulih
+            <CheckCircle2 className="size-3.5" /> {p.planned ? "Maintenance selesai" : "Jaringan pulih"}
           </p>
         )}
         <p className="whitespace-pre-wrap leading-6">{message.content}</p>

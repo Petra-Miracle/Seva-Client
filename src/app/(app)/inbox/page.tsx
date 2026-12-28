@@ -37,6 +37,7 @@ import {
   initials,
   INVOICE_STATUS,
   LIFECYCLE,
+  CONVERSATION_SOURCE,
   maskedNote,
   PRIORITY,
   promoConsent,
@@ -82,6 +83,8 @@ type Conversation = {
   handoffReason?: string | null;
   /** Fase 3: handed off after hours, waits for the next shift. */
   queuedForNextShift?: boolean;
+  /** Progress 3 Fase 6: entry point (DIRECT when none). */
+  source?: string;
   summary?: string | null;
   priority?: "NORMAL" | "HIGH" | "URGENT";
   sentimentEnd?: "POSITIVE" | "NEUTRAL" | "NEGATIVE" | null;
@@ -525,6 +528,9 @@ function Inbox({ partnerId, initialFilter }: { partnerId: string; initialFilter:
                       ) : (
                         s && <Pill tone={s.tone} size="xs" dot={c.status === "NEEDS_HUMAN"}>{s.label}</Pill>
                       )}
+                      {c.source && c.source !== "DIRECT" && (
+                        <span className="text-[11px] text-text-secondary">via {CONVERSATION_SOURCE[c.source] ?? c.source}</span>
+                      )}
                     </div>
                   </div>
                 </motion.button>
@@ -558,6 +564,7 @@ function Inbox({ partnerId, initialFilter }: { partnerId: string; initialFilter:
                     {detail.priority && detail.priority !== "NORMAL" && <Pill tone={PRIORITY[detail.priority].tone} size="xs">{PRIORITY[detail.priority].label}</Pill>}
                     {detail.sentimentEnd && <Pill tone={SENTIMENT[detail.sentimentEnd].tone} size="xs">{SENTIMENT[detail.sentimentEnd].label}</Pill>}
                     {stage && <Pill tone={stage.tone} size="xs">{stage.label}</Pill>}
+                    {detail.source && detail.source !== "DIRECT" && <Pill tone="neutral" size="xs">via {CONVERSATION_SOURCE[detail.source] ?? detail.source}</Pill>}
                     {detail.satisfied != null && <Pill tone={detail.satisfied ? "success" : "warning"} size="xs">{detail.satisfied ? "Terbantu" : "Belum terbantu"}</Pill>}
                   </div>
                 </div>

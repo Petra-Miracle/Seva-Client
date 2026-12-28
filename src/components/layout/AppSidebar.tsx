@@ -15,6 +15,7 @@ import {
   MessageCircle,
   PanelLeftClose,
   PanelLeftOpen,
+  QrCode,
   RadioTower,
   RefreshCw,
   Search,
@@ -37,6 +38,7 @@ const nav = [
   { href: "/tickets", label: "Tiket", icon: Ticket },
   { href: "/outages", label: "Gangguan area", icon: RadioTower },
   { href: "/campaigns", label: "Kampanye", icon: Megaphone },
+  { href: "/entry-points", label: "Pintu masuk", icon: QrCode },
   { href: "/knowledge", label: "Knowledge", icon: BookOpen },
 ];
 
