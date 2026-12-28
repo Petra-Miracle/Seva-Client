@@ -15,6 +15,7 @@ export default function AppSelect({
   isDisabled,
   className = "",
   triggerClassName = "",
+  tone = "light",
 }: {
   label?: string;
   ariaLabel?: string;
@@ -25,7 +26,10 @@ export default function AppSelect({
   isDisabled?: boolean;
   className?: string;
   triggerClassName?: string;
+  /** "dark" for selects that sit on the ink sidebar: the list matches the surface it opens from. */
+  tone?: "light" | "dark";
 }) {
+  const dark = tone === "dark";
   return (
     <Select
       aria-label={label ? undefined : ariaLabel}
@@ -37,18 +41,34 @@ export default function AppSelect({
     >
       {label && <Label>{label}</Label>}
       <Select.Trigger className={triggerClassName}>
-        <Select.Value />
+        {/* The chevron is absolutely positioned, so the value reserves room for it and truncates. */}
+        <Select.Value className="min-w-0 truncate pr-6" />
         <Select.Indicator />
       </Select.Trigger>
-      <Select.Popover>
-        <ListBox>
+      <Select.Popover
+        className={
+          dark
+            ? "w-[var(--trigger-width)] rounded-xl border border-white/10 bg-[#0e3640] shadow-[0_8px_24px_rgb(0_0_0/0.3)]"
+            : "rounded-xl"
+        }
+      >
+        <ListBox className="p-1">
           {items.map((item) => (
-            <ListBox.Item key={item.id} id={item.id} textValue={item.label}>
+            <ListBox.Item
+              key={item.id}
+              id={item.id}
+              textValue={item.label}
+              className={`min-h-8 rounded-lg px-2.5 py-1.5 pr-8 ${
+                dark ? "text-white/80 data-[hovered=true]:bg-white/[0.06] data-[focused=true]:bg-white/[0.06] data-[selected=true]:text-white" : ""
+              }`}
+            >
               <div className="flex min-w-0 flex-col">
                 <span className="truncate">{item.label}</span>
-                {item.description && <span className="truncate text-xs text-muted">{item.description}</span>}
+                {item.description && (
+                  <span className={`truncate text-xs ${dark ? "text-white/45" : "text-muted"}`}>{item.description}</span>
+                )}
               </div>
-              <ListBox.ItemIndicator />
+              <ListBox.ItemIndicator className={dark ? "text-mint-strong" : ""} />
             </ListBox.Item>
           ))}
         </ListBox>

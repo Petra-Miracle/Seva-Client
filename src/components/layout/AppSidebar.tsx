@@ -113,7 +113,8 @@ function PartnerCard() {
       ) : (
         <AppSelect
           ariaLabel="Pilih mitra"
-          items={partners.map((partner) => ({ id: partner.id, label: partner.name }))}
+          items={partners.map((partner) => partnerItem(partner.id, partner.name))}
+          tone="dark"
           value={partnerId}
           onChange={(id) => id && setPartnerId(id)}
           placeholder={loading ? "Memuat mitra…" : "Pilih mitra"}
@@ -124,6 +125,17 @@ function PartnerCard() {
       )}
     </div>
   );
+}
+
+/**
+ * Seeded partner names carry a "(data publik, demo)" suffix. The card already says "Data demo", so the
+ * trigger shows the bare name and the list moves the source note to a quiet second line.
+ */
+function partnerItem(id: string, name: string) {
+  const match = name.match(/^(.*?)\s*\(([^)]*)\)\s*$/);
+  if (!match) return { id, label: name };
+  const note = match[2].replace(/,?\s*demo\s*$/i, "").trim();
+  return { id, label: match[1], description: note ? note.charAt(0).toUpperCase() + note.slice(1) : undefined };
 }
 
 const REALTIME: Record<RealtimeStatus, { label: string; dot: string; hint: string }> = {
