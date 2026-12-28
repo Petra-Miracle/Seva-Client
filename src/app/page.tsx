@@ -14,11 +14,10 @@ import {
   Pause,
   Play,
   RadioTower,
-  Sparkles,
   TicketCheck,
   WifiOff,
 } from "lucide-react";
-import { Logo } from "@/components/layout/Logo";
+import { Logo, LogoMark } from "@/components/layout/Logo";
 
 const ease = [0.22, 1, 0.36, 1] as const;
 
@@ -139,10 +138,10 @@ function StoryStage({ act }: { act: number }) {
                       transition={{ duration: 2.6, repeat: Infinity, ease: "easeInOut" }}
                     >
                       <circle cx="96" cy="58" r="21" fill="#e2f3ef" />
-                      <path d="M74 56c0-14 10-24 22-24 13 0 22 9 22 22-5-5-11-7-19-7-10 0-18 3-25 9z" fill="#0f766e" />
+                      <path d="M74 56c0-14 10-24 22-24 13 0 22 9 22 22-5-5-11-7-19-7-10 0-18 3-25 9z" fill="#147d70" />
                       {/* Concerned brows */}
-                      <path d="M88 57h4M100 57h4" stroke="#0b2228" strokeWidth="2" strokeLinecap="round" />
-                      <path d="M90 66c3-2 9-2 12 0" stroke="#0b2228" strokeWidth="1.8" strokeLinecap="round" fill="none" />
+                      <path d="M88 57h4M100 57h4" stroke="#092c35" strokeWidth="2" strokeLinecap="round" />
+                      <path d="M90 66c3-2 9-2 12 0" stroke="#092c35" strokeWidth="1.8" strokeLinecap="round" fill="none" />
                     </motion.g>
                     {/* Torso */}
                     <path d="M62 138c2-34 15-52 34-52s32 18 34 52z" fill="#147d70" />
@@ -154,7 +153,7 @@ function StoryStage({ act }: { act: number }) {
                   {/* Laptop (center) */}
                   <g>
                     <rect x="148" y="88" width="84" height="50" rx="6" fill="#15323a" stroke="rgba(255,255,255,0.28)" strokeWidth="2" />
-                    <rect x="155" y="95" width="70" height="36" rx="3" fill="#0b2228" />
+                    <rect x="155" y="95" width="70" height="36" rx="3" fill="#092c35" />
                     {/* Loading/disconnected icon inside laptop */}
                     <circle cx="190" cy="113" r="10" fill="rgba(248,113,113,0.18)" />
                     <path d="M186 109l8 8M194 109l-8 8" stroke="#f87171" strokeWidth="2" strokeLinecap="round" />
@@ -166,7 +165,7 @@ function StoryStage({ act }: { act: number }) {
                     <line x1="274" y1="88" x2="269" y2="54" stroke="rgba(255,255,255,0.45)" strokeWidth="3.5" strokeLinecap="round" />
                     <line x1="306" y1="88" x2="311" y2="54" stroke="rgba(255,255,255,0.45)" strokeWidth="3.5" strokeLinecap="round" />
                     <rect x="260" y="108" width="60" height="30" rx="6" fill="#1a3c45" stroke="rgba(255,255,255,0.25)" strokeWidth="1.5" />
-                    <circle cx="274" cy="123" r="3" fill="#6ee7c8" opacity="0.7" />
+                    <circle cx="274" cy="123" r="3" fill="#8fe4cc" opacity="0.7" />
                     <circle cx="286" cy="123" r="3" fill="rgba(255,255,255,0.25)" />
                     {/* Blinking red LOS LED + ping ring */}
                     <motion.circle
@@ -242,7 +241,7 @@ function StoryStage({ act }: { act: number }) {
                     />
                   </div>
                   <span className="grid size-10 place-items-center rounded-xl border border-mint-strong/40 bg-mint-strong/15 text-mint-strong">
-                    <Sparkles className="size-5" />
+                    <LogoMark tone="dark" className="h-5 w-auto" />
                   </span>
                 </div>
 

@@ -1,0 +1,18 @@
+LOGO SEVAAI — MONOGRAM (Tim PARAS)
+
+Warna
+  Ink   #092C35   Teal  #147D70   Mint  #8FE4CC   Putih #FFFFFF
+Huruf: Space Grotesk Bold (tulisan "seva" dan "AI" sudah diubah menjadi garis vektor)
+
+File (folder svg untuk desain dan cetak, folder png untuk dipakai langsung)
+  logo-horizontal-latar-terang / -gelap  : logo utama (proposal, slide, website)
+  simbol-latar-terang / -gelap           : simbol saja
+  simbol-satu-warna-ink / -putih         : cetak satu warna, stempel, watermark
+  ikon-aplikasi-mint / -ink              : ikon aplikasi (1024, 512, 192 px)
+  foto-profil-whatsapp                   : foto profil akun WhatsApp Business (640 px, aman dipotong lingkaran)
+  favicon                                : ikon tab browser (16, 32, 180 px)
+
+Aturan singkat
+  - Beri ruang kosong di sekeliling logo minimal setinggi titik sinyal.
+  - Di latar gelap pakai versi -gelap, di latar terang pakai versi -terang.
+  - Jangan memutar, meregangkan, atau mengganti warna di luar palet di atas.

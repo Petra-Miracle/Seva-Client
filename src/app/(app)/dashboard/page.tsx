@@ -90,8 +90,8 @@ type Period = "7" | "30" | "90";
 
 // One accent (AI, the number this console is about); everything else sits on neutral steps of the ramp.
 const C = {
-  ink: "#0b2228",
-  accent: "#0f766e",
+  ink: "#092c35",
+  accent: "#147d70",
   bot: "#c3cdce",
   agent: "#6b7f82",
   muted: "#9aa9ab",

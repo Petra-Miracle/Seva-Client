@@ -3,11 +3,12 @@
 
 /*
  * SevaAI design tokens — Crisp Operational SaaS (Light-First).
+ * Brand palette (public/assets/logo/PANDUAN.txt): ink #092C35, teal #147D70, mint #8FE4CC.
  * HeroUI v3 reads raw CSS variables (--accent, --surface, ...), and its
  * @theme maps them to utility classes (bg-accent, bg-surface, border-border, etc.).
  */
 :root {
-  --accent: #0f766e;
+  --accent: #147d70;
   --accent-foreground: #ffffff;
   --accent-soft: #e6f4f2;
   --accent-soft-foreground: #0d5a52;
@@ -20,8 +21,8 @@
   --surface-tertiary: #e8eeed;
   --border: #dfe6e5;
   --separator: #e8eeed;
-  --focus: #0f766e;
-  --link: #0f766e;
+  --focus: #147d70;
+  --link: #147d70;
   --success: #15803d;
   --warning: #b45309;
   --danger: #b91c1c;
@@ -31,15 +32,15 @@
   --field-placeholder: #788b8d;
   --radius: 0.75rem;
   --field-radius: 0.625rem;
-  --surface-shadow: 0 1px 2px rgba(11, 34, 40, 0.04);
-  --overlay-shadow: 0 18px 40px -12px rgba(11, 34, 40, 0.22);
+  --surface-shadow: 0 1px 2px rgba(9, 44, 53, 0.04);
+  --overlay-shadow: 0 18px 40px -12px rgba(9, 44, 53, 0.22);
 }
 
 @theme inline {
   --color-canvas: #f6f8f9;
-  --color-ink: #0b2228;
+  --color-ink: #092c35;
   --color-mint: #b8f1df;
-  --color-mint-strong: #6ee7c8;
+  --color-mint-strong: #8fe4cc;
   --color-text-primary: #0f2529;
   --color-text-secondary: #52676a;
   --color-accent-strong: #0d5a52;
@@ -50,7 +51,7 @@
   --color-warning-bg: #fef0e6;
   --color-danger-fg: #b42318;
   --color-danger-bg: #fef3f2;
-  --color-chat-customer: #0b2228;
+  --color-chat-customer: #092c35;
   --color-stage-acquire-fg: #0f766e;
   --color-stage-acquire-bg: #e6f4f2;
   /* Stages read apart by label, not by hue: serve and retain sit on the neutral ramp beside the teal accent. */
@@ -65,8 +66,8 @@
   --radius-control: 10px;
   --radius-card: 14px;
   --radius-bubble: 16px;
-  --shadow-soft: 0 1px 2px rgba(11, 34, 40, 0.04);
-  --shadow-lift: 0 4px 14px -4px rgba(11, 34, 40, 0.1), 0 1px 2px rgba(11, 34, 40, 0.04);
+  --shadow-soft: 0 1px 2px rgba(9, 44, 53, 0.04);
+  --shadow-lift: 0 4px 14px -4px rgba(9, 44, 53, 0.1), 0 1px 2px rgba(9, 44, 53, 0.04);
   --animate-shimmer: shimmer 2.2s linear infinite;
 
   --animate-pulse-ring: pulse-ring 1.8s cubic-bezier(0.2, 0.6, 0.4, 1) infinite;
@@ -129,7 +130,7 @@ body {
 
 ::selection {
   background: #b8e9db;
-  color: #0b2228;
+  color: #092c35;
 }
 
 @utility glass {
@@ -146,7 +147,7 @@ body {
 }
 
 @utility dot-grid {
-  background-image: radial-gradient(rgba(15, 118, 110, 0.1) 1px, transparent 1px);
+  background-image: radial-gradient(rgba(20, 125, 112, 0.1) 1px, transparent 1px);
   background-size: 16px 16px;
 }
 
@@ -175,6 +176,6 @@ body {
     outline-offset: 2px;
   }
   :where(.bg-ink) :where(a, button, summary, [role="button"]):focus-visible {
-    outline-color: #6ee7c8;
+    outline-color: #8fe4cc;
   }
 }

@@ -38,7 +38,7 @@ import { useInterval } from "@/hooks/useInterval";
 import { api, errorMessage, isAbort } from "@/lib/api";
 import { clock, CONVERSATION_STATUS, maskedNote, partnerLabel, partnerNote, QUEUED_NEXT_SHIFT, SENDER_HINT, senderLabel } from "@/lib/format";
 import { useChannelEvents } from "@/lib/realtime";
-import { Logo } from "@/components/layout/Logo";
+import { Logo, LogoMark, LogoTile } from "@/components/layout/Logo";
 import AppSelect from "@/components/ui/AppSelect";
 import ConfirmDialog from "@/components/ui/ConfirmDialog";
 import Pill from "@/components/ui/Pill";
@@ -225,11 +225,8 @@ function BotAvatar({ sender }: { sender: string }) {
       </Avatar>
     );
   }
-  return (
-    <Avatar size="sm" className="mt-0.5 shrink-0 bg-accent-soft text-accent-strong ring-1 ring-accent/20">
-      <AvatarFallback>{sender === "AI" ? <Sparkles className="size-4" /> : <Bot className="size-4" />}</AvatarFallback>
-    </Avatar>
-  );
+  // Bot and AI replies both come from SevaAI, so they share the brand avatar (as on WhatsApp).
+  return <LogoTile className="mt-0.5 size-8" />;
 }
 
 export default function ChatPage() {
@@ -910,9 +907,7 @@ function Chat() {
                   transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
                   className="flex flex-col items-center justify-center gap-3 text-balance text-center font-heading text-[28px] sm:flex-row font-medium leading-tight tracking-tight text-text-primary sm:text-[34px] md:text-[38px]"
                 >
-                  <span className="grid size-9 shrink-0 place-items-center rounded-[10px] bg-ink font-heading text-sm font-semibold text-mint-strong sm:size-10" aria-hidden="true">
-                    S
-                  </span>
+                  <LogoMark className="h-9 w-auto shrink-0 sm:h-10" />
                   Ada yang bisa kami bantu?
                 </motion.h1>
 
