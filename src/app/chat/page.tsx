@@ -113,6 +113,8 @@ function describeWork(body: { text?: string; button?: string; media?: "image" | 
 
 /** A promo keeps its "Berhenti promo" button live even after newer messages (opt-out must always work). */
 const isPromo = (message: ChatMessage) => (message.payload as { category?: string } | undefined)?.category === "MARKETING";
+/** "Sudah normal / Belum" after a technician visit: answerable later and even while CS owns the chat (Fase 4.4). */
+const isVisitDone = (message: ChatMessage) => (message.payload as { template?: string } | undefined)?.template === "visit_done";
 
 type SessionResponse = { conversation: { id: string }; customer?: { customerNumber?: string }; demoMode?: boolean };
 
@@ -302,6 +304,11 @@ function Chat() {
 
   useChannelEvents(conversationId ? `conversation-${conversationId}` : null, ["message:new", "conversation:status"], () => {
     if (conversationId && !sending) void refresh(conversationId).catch(() => {});
+  });
+  // Fase 4: technician status changes made in /tickets show up here right away.
+  useChannelEvents(partnerId ? `partner-${partnerId}-visits` : null, ["visit:updated"], (_event, data) => {
+    const target = (data as { conversationId?: string | null } | null)?.conversationId;
+    if (conversationId && !sending && (!target || target === conversationId)) void refresh(conversationId).catch(() => {});
   });
 
   useEffect(() => {
@@ -869,7 +876,7 @@ function Chat() {
                             }`}
                           >
                             {rich ? (
-                              <RichContent message={message} onAction={!isCustomer ? sendAction : undefined} disabled={sending || (status !== "BOT" && !csOpensLabel) || (index !== lastBotIndex && !isPromo(message))} />
+                              <RichContent message={message} onAction={!isCustomer ? sendAction : undefined} disabled={sending || (!isVisitDone(message) && ((status !== "BOT" && !csOpensLabel) || (index !== lastBotIndex && !isPromo(message))))} />
                             ) : (
                               <p className="whitespace-pre-wrap">{message.content}</p>
                             )}

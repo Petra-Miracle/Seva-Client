@@ -3,11 +3,13 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { Button, Card, Spinner, toast } from "@heroui/react";
-import { CheckCircle2, PlayCircle, TicketX } from "lucide-react";
+import { CheckCircle2, ChevronDown, PlayCircle, TicketX } from "lucide-react";
 import { usePartner } from "@/hooks/usePartner";
 import { useInterval } from "@/hooks/useInterval";
 import { api, errorMessage } from "@/lib/api";
-import { initials, TICKET_CATEGORY, TICKET_PRIORITY, TICKET_STATUS, timeAgo } from "@/lib/format";
+import { initials, TICKET_CATEGORY, TICKET_PRIORITY, TICKET_STATUS, timeAgo, VISIT_STATUS } from "@/lib/format";
+import { useChannelEvents } from "@/lib/realtime";
+import VisitPanel, { type TicketVisit } from "@/components/tickets/VisitPanel";
 import PageHeader from "@/components/ui/PageHeader";
 import Pill from "@/components/ui/Pill";
 import SearchField from "@/components/ui/SearchField";
@@ -23,6 +25,15 @@ type TicketRow = {
   resolvedAt?: string | null;
   customer?: { id: string; name: string; phone: string };
   incident?: { id: string; title: string; status: string } | null;
+  /** Fase 4: technician visits, newest first, each with its timeline. */
+  visits?: TicketVisit[];
+};
+
+const ACTIVE_VISIT = ["SCHEDULED", "ASSIGNED", "ON_THE_WAY", "DELAYED", "ARRIVED"];
+/** The visit drives the ticket while it runs and while the customer has not answered "Sudah normal / Belum". */
+const visitInCharge = (t: TicketRow) => {
+  const v = t.visits?.[0];
+  return !!v && (ACTIVE_VISIT.includes(v.status) || (v.status === "DONE" && !v.resolutionAnswer));
 };
 
 type Filter = "ACTIVE" | "OPEN" | "IN_PROGRESS" | "DONE" | "ALL";
@@ -42,6 +53,7 @@ function TicketActionButton({
   onAdvance: (ticket: TicketRow) => void;
 }) {
   const step = nextStep[ticket.status];
+  if (step && visitInCharge(ticket)) return <span className="text-xs text-text-secondary">Ikuti kunjungan</span>;
   if (!step) {
     return (
       <span className="text-xs tabular-nums text-text-secondary">
@@ -74,6 +86,7 @@ function Tickets({ partnerId }: { partnerId: string }) {
   const [filter, setFilter] = useState<Filter>("ACTIVE");
   const [query, setQuery] = useState("");
   const [updating, setUpdating] = useState<string | null>(null);
+  const [expanded, setExpanded] = useState<string | null>(null);
 
   const load = useCallback(() => {
     if (!partnerId) return;
@@ -87,6 +100,33 @@ function Tickets({ partnerId }: { partnerId: string }) {
 
   useEffect(load, [load]);
   useInterval(load, 15000);
+  // Visit and ticket changes (customer picked a slot, answered "Sudah normal") arrive right away.
+  useChannelEvents(partnerId ? `partner-${partnerId}-visits` : null, ["visit:updated"], load);
+  useChannelEvents(partnerId ? `partner-${partnerId}-tickets` : null, ["ticket:updated"], load);
+
+  const visitChanged = (updated: TicketVisit) => {
+    setTickets((rows) => rows?.map((row) => (row.id === updated.ticketId ? { ...row, visits: row.visits?.map((v) => (v.id === updated.id ? updated : v)) } : row)) ?? null);
+    load();
+  };
+
+  const visitToggle = (t: TicketRow) => {
+    const v = t.visits?.[0];
+    if (!v) return null;
+    const vs = VISIT_STATUS[v.status] ?? { label: v.status, tone: "neutral" as const };
+    const open = expanded === t.id;
+    return (
+      <button
+        type="button"
+        aria-expanded={open}
+        aria-controls={`visit-${t.id}`}
+        onClick={() => setExpanded(open ? null : t.id)}
+        className="inline-flex items-center gap-1 rounded-md text-xs text-text-secondary transition-colors hover:text-text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+      >
+        <Pill tone={vs.tone} size="xs" dot>Teknisi: {vs.label.toLowerCase()}</Pill>
+        <ChevronDown className={`size-3.5 transition-transform ${open ? "rotate-180" : ""}`} />
+      </button>
+    );
+  };
 
   const stats = useMemo(() => {
     const s = { OPEN: 0, IN_PROGRESS: 0, DONE: 0, high: 0 };
@@ -218,10 +258,11 @@ function Tickets({ partnerId }: { partnerId: string }) {
                 </thead>
                 <tbody>
                   <AnimatePresence initial={false}>
-                    {visible.map((t, index) => {
+                    {visible.flatMap((t, index) => {
                       const st = TICKET_STATUS[t.status] ?? { label: t.status, tone: "neutral" as const };
                       const pr = TICKET_PRIORITY[t.priority] ?? { label: t.priority, tone: "neutral" as const };
-                      return (
+                      const visit = expanded === t.id ? t.visits?.[0] : undefined;
+                      return [
                         <motion.tr
                           key={t.id}
                           layout
@@ -253,6 +294,7 @@ function Tickets({ partnerId }: { partnerId: string }) {
                                   <Pill tone="warning" size="xs">Gangguan area</Pill>
                                 </span>
                               )}
+                              {visitToggle(t)}
                             </div>
                           </td>
                           <td className="px-5 py-3.5"><Pill tone={pr.tone} size="xs">{pr.label}</Pill></td>
@@ -260,8 +302,17 @@ function Tickets({ partnerId }: { partnerId: string }) {
                           <td className="px-5 py-3.5 text-right">
                             <TicketActionButton ticket={t} updatingId={updating} onAdvance={advance} />
                           </td>
-                        </motion.tr>
-                      );
+                        </motion.tr>,
+                        ...(visit
+                          ? [
+                              <motion.tr key={`${t.id}-visit`} id={`visit-${t.id}`} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
+                                <td colSpan={6} className="bg-surface-secondary/50 px-5 pb-4 pt-1">
+                                  <VisitPanel visit={visit} onChanged={visitChanged} />
+                                </td>
+                              </motion.tr>,
+                            ]
+                          : []),
+                      ];
                     })}
                   </AnimatePresence>
                 </tbody>
@@ -282,6 +333,7 @@ function Tickets({ partnerId }: { partnerId: string }) {
                         <div className="mt-0.5 flex flex-wrap items-center gap-2 text-xs text-text-secondary">
                           <span>{TICKET_CATEGORY[t.category] ?? t.category} · {timeAgo(t.createdAt)}</span>
                           {t.incident && <Pill tone="warning" size="xs">Gangguan area</Pill>}
+                          {visitToggle(t)}
                         </div>
                       </div>
                       <Pill tone={st.tone} size="xs" dot>{st.label}</Pill>
@@ -290,6 +342,11 @@ function Tickets({ partnerId }: { partnerId: string }) {
                       <Pill tone={pr.tone} size="xs">Prioritas {pr.label.toLowerCase()}</Pill>
                       <TicketActionButton ticket={t} updatingId={updating} onAdvance={advance} />
                     </div>
+                    {expanded === t.id && t.visits?.[0] && (
+                      <div id={`visit-${t.id}`}>
+                        <VisitPanel visit={t.visits[0]} onChanged={visitChanged} />
+                      </div>
+                    )}
                   </div>
                 );
               })}

@@ -2,9 +2,9 @@
 
 import { useState } from "react";
 import { Button } from "@heroui/react";
-import { CalendarClock, Check, CheckCircle2, CircleSlash, Clock3, Gauge, Image as ImageIcon, MapPin, Megaphone, Mic, RadioTower, Receipt, Wrench } from "lucide-react";
+import { CalendarClock, Check, CheckCircle2, CircleSlash, Clock3, Gauge, Image as ImageIcon, MapPin, Megaphone, Mic, RadioTower, Receipt, Truck, UserRound, Wrench } from "lucide-react";
 import Pill from "@/components/ui/Pill";
-import { fullDate, INVOICE_STATUS, rupiah, TICKET_CATEGORY, TICKET_PRIORITY, TICKET_STATUS } from "@/lib/format";
+import { fullDate, INVOICE_STATUS, rupiah, TICKET_CATEGORY, TICKET_PRIORITY, TICKET_STATUS, VISIT_SLOT, VISIT_STATUS, VISIT_STEPS } from "@/lib/format";
 
 export type ChatMessage = {
   id: string;
@@ -35,6 +35,22 @@ type Payload = {
   estimatedRestoreAt?: string | null;
   /** Campaign template category; MARKETING messages carry the "Berhenti promo" button. */
   category?: string;
+  /** Fase 4: schedule form (date list + 3 slots). */
+  visitSchedule?: { ticketId: string; dates: { value: string; label: string }[]; slots: { value: string; label: string }[] };
+  /** Fase 4: technician visit status (template visit_update / visit_done). */
+  visit?: Visit;
+};
+
+export type Visit = {
+  id: string;
+  ticketId: string;
+  status: string;
+  technicianName?: string | null;
+  dateLabel?: string;
+  timeSlot: string;
+  etaLabel?: string | null;
+  delayReason?: string | null;
+  delayCount?: number;
 };
 
 const dayTime = new Intl.DateTimeFormat("id-ID", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
@@ -63,6 +79,124 @@ function SlotCard({ interactive, disabled, onAction }: { interactive: boolean; d
   );
 }
 
+/** Schedule form in the chat (WhatsApp Flows in production): pick a date from the list, then a slot. */
+function VisitScheduleCard({
+  content,
+  schedule,
+  interactive,
+  disabled,
+  onAction,
+}: {
+  content: string;
+  schedule: NonNullable<Payload["visitSchedule"]>;
+  interactive: boolean;
+  disabled?: boolean;
+  onAction?: (action: ChatAction) => void;
+}) {
+  const [date, setDate] = useState(schedule.dates[0]?.value ?? "");
+  const [slot, setSlot] = useState<string | null>(null);
+  const dateLabel = schedule.dates.find((d) => d.value === date)?.label ?? date;
+
+  return (
+    <div className="w-full min-w-[240px] max-w-sm">
+      <p className="mb-2 flex items-center gap-1.5 text-xs font-medium text-text-secondary">
+        <CalendarClock className="size-3.5" /> Jadwal kunjungan teknisi
+      </p>
+      <p className="text-sm leading-6">{content}</p>
+
+      <fieldset className="mt-3" disabled={!interactive || disabled}>
+        <legend className="mb-1.5 text-xs font-medium text-text-secondary">Tanggal</legend>
+        <div className="divide-y divide-border overflow-hidden rounded-xl border border-border bg-white">
+          {schedule.dates.map((d) => (
+            <label key={d.value} className="flex cursor-pointer items-center justify-between gap-3 px-3 py-2.5 text-sm transition-colors hover:bg-surface-secondary has-[:focus-visible]:bg-surface-secondary">
+              <span className={date === d.value ? "font-medium text-text-primary" : "text-text-primary"}>{d.label}</span>
+              <input type="radio" name={`visit-date-${schedule.ticketId}`} value={d.value} checked={date === d.value} onChange={() => setDate(d.value)} className="size-4 accent-[var(--accent)]" />
+            </label>
+          ))}
+        </div>
+      </fieldset>
+
+      <fieldset className="mt-3" disabled={!interactive || disabled}>
+        <legend className="mb-1.5 text-xs font-medium text-text-secondary">Waktu</legend>
+        <div className="grid grid-cols-3 gap-1.5">
+          {schedule.slots.map((s) => {
+            const [name, hours] = (VISIT_SLOT[s.value] ?? s.label).split(" · ");
+            const active = slot === s.value;
+            return (
+              <button
+                key={s.value}
+                type="button"
+                aria-pressed={active}
+                onClick={() => setSlot(s.value)}
+                className={`rounded-lg border px-2 py-2 text-center transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:opacity-60 ${
+                  active ? "border-accent bg-accent-soft text-accent-strong" : "border-border bg-white text-text-primary hover:bg-surface-secondary"
+                }`}
+              >
+                <span className="block text-sm font-medium">{name}</span>
+                <span className="block text-[11px] tabular-nums text-text-secondary">{hours}</span>
+              </button>
+            );
+          })}
+        </div>
+      </fieldset>
+
+      {interactive && (
+        <Button
+          size="sm"
+          variant="primary"
+          className="mt-3 w-full"
+          isDisabled={disabled || !slot || !date}
+          onPress={() => slot && onAction?.({ button: `visit_pick:${schedule.ticketId}:${date}:${slot}`, label: `Jadwal teknisi: ${dateLabel}, ${(VISIT_SLOT[slot] ?? slot).toLowerCase().replace(" · ", " (")})` })}
+        >
+          Konfirmasi jadwal
+        </Button>
+      )}
+    </div>
+  );
+}
+
+/** Technician visit status: the step it is at, then the details the customer needs. */
+function VisitStatusCard({ visit, content }: { visit: Visit; content: string }) {
+  const status = VISIT_STATUS[visit.status] ?? { label: visit.status, tone: "neutral" as const };
+  const late = visit.status === "DELAYED";
+  // A late technician is still on the way; the stepper stays on that step and turns amber.
+  const step = VISIT_STEPS.indexOf((late ? "ON_THE_WAY" : visit.status) as (typeof VISIT_STEPS)[number]);
+  return (
+    <div className="w-full min-w-[240px] max-w-sm">
+      <div className="mb-2.5 flex items-center justify-between gap-3">
+        <p className="flex items-center gap-1.5 text-xs font-medium text-text-secondary">
+          <Truck className="size-3.5" /> Kunjungan teknisi
+        </p>
+        <Pill tone={status.tone} size="xs" dot>{status.label}</Pill>
+      </div>
+      {visit.status !== "CANCELLED" && step >= 0 && (
+        <ol className="mb-3 grid grid-cols-5 gap-1" aria-label={`Tahap kunjungan: ${status.label}`}>
+          {VISIT_STEPS.map((s, i) => (
+            <li key={s} className={`h-1 rounded-full ${i < step ? "bg-accent" : i === step ? (late ? "bg-[var(--warning)]" : "bg-accent") : "bg-border"}`} />
+          ))}
+        </ol>
+      )}
+      <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-xs">
+        <dt className="text-text-secondary">Jadwal</dt>
+        <dd className="font-medium tabular-nums text-text-primary">{visit.dateLabel} · {(VISIT_SLOT[visit.timeSlot] ?? visit.timeSlot).split(" · ")[0]}</dd>
+        {visit.technicianName && (
+          <>
+            <dt className="text-text-secondary">Teknisi</dt>
+            <dd className="flex items-center gap-1 font-medium text-text-primary"><UserRound className="size-3 text-text-secondary" />{visit.technicianName}</dd>
+          </>
+        )}
+        {visit.etaLabel && (late || visit.status === "ON_THE_WAY") && (
+          <>
+            <dt className="text-text-secondary">Perkiraan tiba</dt>
+            <dd className="font-medium tabular-nums text-text-primary">{visit.etaLabel}</dd>
+          </>
+        )}
+      </dl>
+      <p className="mt-2.5 whitespace-pre-wrap text-sm leading-6">{content}</p>
+    </div>
+  );
+}
+
 const BUTTON_IDS: Record<string, string> = {
   "cek cakupan": "cek_cakupan",
   "lihat paket": "lihat_paket",
@@ -82,6 +216,8 @@ export function isRich(message: ChatMessage) {
   return (
     ((message.type === "BUTTONS" || message.type === "TEMPLATE") && Array.isArray(p.buttons)) ||
     p.template === "outage_notice" ||
+    (p.template === "visit_update" && !!p.visit) ||
+    (message.type === "CARD" && !!p.visitSchedule) ||
     (message.type === "CARD" && (p.areas || p.packages || p.slots || p.invoice || p.ticket)) ||
     (message.sender === "CUSTOMER" && (message.type === "IMAGE" || message.type === "AUDIO"))
   );
@@ -143,6 +279,12 @@ export default function RichContent({
     );
   }
 
+  if (p.template === "visit_update" && p.visit) return <VisitStatusCard visit={p.visit} content={message.content} />;
+
+  if (message.type === "CARD" && p.visitSchedule) {
+    return <VisitScheduleCard content={message.content} schedule={p.visitSchedule} interactive={interactive} disabled={disabled} onAction={onAction} />;
+  }
+
   // Campaign and outage templates carry buttons too ("Berhenti promo", "Sudah lancar"), so they render the same way.
   if ((message.type === "BUTTONS" || message.type === "TEMPLATE") && Array.isArray(p.buttons)) {
     return (
@@ -150,6 +292,11 @@ export default function RichContent({
         {p.category === "MARKETING" && (
           <p className="mb-1.5 flex items-center gap-1.5 text-xs font-medium text-text-secondary">
             <Megaphone className="size-3.5" /> Info promo
+          </p>
+        )}
+        {p.template === "visit_done" && (
+          <p className="mb-1.5 flex items-center gap-1.5 text-xs font-medium text-success-fg">
+            <CheckCircle2 className="size-3.5" /> Kunjungan teknisi selesai
           </p>
         )}
         {p.template === "outage_resolved" && (

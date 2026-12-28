@@ -73,6 +73,33 @@ export const TICKET_PRIORITY: Record<string, { label: string; tone: Tone }> = {
   RENDAH: { label: "Rendah", tone: "neutral" },
 };
 
+/** Fase 4: technician visit status (order = the visit's normal path). */
+export const VISIT_STATUS: Record<string, { label: string; tone: Tone }> = {
+  SCHEDULED: { label: "Terjadwal", tone: "neutral" },
+  ASSIGNED: { label: "Teknisi ditugaskan", tone: "info" },
+  ON_THE_WAY: { label: "Menuju lokasi", tone: "accent" },
+  DELAYED: { label: "Terlambat", tone: "warning" },
+  ARRIVED: { label: "Tiba di lokasi", tone: "accent" },
+  DONE: { label: "Selesai", tone: "success" },
+  CANCELLED: { label: "Dibatalkan", tone: "neutral" },
+};
+
+/** The visit steps the customer sees, without the side branches (late, cancelled). */
+export const VISIT_STEPS = ["SCHEDULED", "ASSIGNED", "ON_THE_WAY", "ARRIVED", "DONE"] as const;
+
+export const VISIT_SLOT: Record<string, string> = {
+  PAGI: "Pagi · 08.00–11.00",
+  SIANG: "Siang · 11.00–14.00",
+  SORE: "Sore · 14.00–17.00",
+};
+
+/** Customer's answer after the visit; AUTO_CLOSED = no answer within 24 hours. */
+export const VISIT_RESOLUTION: Record<string, { label: string; tone: Tone }> = {
+  NORMAL: { label: "Pelanggan: sudah normal", tone: "success" },
+  STILL_BROKEN: { label: "Pelanggan: belum normal", tone: "danger" },
+  AUTO_CLOSED: { label: "Ditutup otomatis (tanpa jawaban 24 jam)", tone: "neutral" },
+};
+
 export const TICKET_CATEGORY: Record<string, string> = {
   GANGGUAN: "Gangguan",
   TAGIHAN: "Tagihan",
