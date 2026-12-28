@@ -1,8 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import { useId, useRef, useState } from "react";
 import { Button } from "@heroui/react";
-import { CalendarClock, Check, CheckCircle2, CircleSlash, Clock3, Gauge, Image as ImageIcon, MapPin, Megaphone, Mic, RadioTower, Receipt, Truck, UserRound, Wrench } from "lucide-react";
+import { CalendarClock, Check, CheckCircle2, ChevronDown, List, CircleSlash, Clock3, Gauge, Image as ImageIcon, MapPin, Megaphone, Mic, RadioTower, Receipt, Truck, UserRound, Wrench } from "lucide-react";
 import Pill from "@/components/ui/Pill";
 import { fullDate, INVOICE_STATUS, rupiah, TICKET_CATEGORY, TICKET_PRIORITY, TICKET_STATUS, VISIT_SLOT, VISIT_STATUS, VISIT_STEPS } from "@/lib/format";
 
@@ -23,6 +23,8 @@ type Area = { id: string; city: string; district: string; village: string; isCov
 type Pkg = { id: string; name: string; speedMbps: number; monthlyPrice: number; installFee: number };
 type Payload = {
   buttons?: Array<string | { id: string; label: string }>;
+  /** Progress 3 Fase 7: more than 3 options, opened from one "Lihat pilihan" button. */
+  list?: { label?: string; items: Array<string | { id: string; label: string }> };
   areas?: Area[];
   packages?: Pkg[];
   slots?: boolean;
@@ -219,10 +221,102 @@ const toButton = (b: string | { id: string; label: string }) =>
     ? { id: BUTTON_IDS[b.trim().toLowerCase()] ?? b.trim().toLowerCase().replace(/\s+/g, "_"), label: b }
     : b;
 
+/**
+ * Progress 3 Fase 7: WhatsApp-style list message. One "Lihat pilihan" button opens the options as a
+ * radio list; arrow keys move between options, Enter or the send button picks one.
+ */
+function ListMessage({ message, items, label, interactive, disabled, onAction }: { message: ChatMessage; items: { id: string; label: string }[]; label: string; interactive: boolean; disabled?: boolean; onAction?: (action: ChatAction) => void }) {
+  const [open, setOpen] = useState(false);
+  const [picked, setPicked] = useState<string | null>(null);
+  const panelId = useId();
+  const optionRefs = useRef<(HTMLButtonElement | null)[]>([]);
+  const choose = (id: string) => {
+    const item = items.find((i) => i.id === id);
+    if (item) onAction?.({ button: item.id, label: item.label });
+  };
+  const move = (from: number, step: number) => {
+    const next = (from + step + items.length) % items.length;
+    setPicked(items[next]!.id);
+    optionRefs.current[next]?.focus();
+  };
+
+  return (
+    <div>
+      <p className="whitespace-pre-wrap leading-6">{message.content}</p>
+      {!interactive ? (
+        <ul className="mt-3 space-y-1 border-t border-border pt-2 text-xs text-text-secondary">
+          {items.map((i) => (
+            <li key={i.id} className="flex items-center gap-2">
+              <span aria-hidden className="size-1 rounded-full bg-text-muted" />
+              {i.label}
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <div className="mt-3">
+          <button
+            type="button"
+            aria-expanded={open}
+            aria-controls={panelId}
+            disabled={disabled}
+            onClick={() => setOpen((o) => !o)}
+            className="flex h-9 w-full items-center justify-center gap-2 rounded-lg border border-accent/25 bg-white text-sm font-medium text-accent transition-colors hover:bg-accent-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:opacity-50"
+          >
+            <List className="size-4" aria-hidden />
+            {label}
+            <ChevronDown className={`size-4 transition-transform ${open ? "rotate-180" : ""}`} aria-hidden />
+          </button>
+          {open && (
+            <div id={panelId} className="mt-2 overflow-hidden rounded-xl border border-border bg-surface">
+              <div role="radiogroup" aria-label={label} className="divide-y divide-border">
+                {items.map((item, index) => {
+                  const selected = picked === item.id;
+                  return (
+                    <button
+                      key={item.id}
+                      ref={(el) => {
+                        optionRefs.current[index] = el;
+                      }}
+                      type="button"
+                      role="radio"
+                      aria-checked={selected}
+                      tabIndex={selected || (!picked && index === 0) ? 0 : -1}
+                      disabled={disabled}
+                      onClick={() => setPicked(item.id)}
+                      onDoubleClick={() => choose(item.id)}
+                      onKeyDown={(e) => {
+                        if (e.key === "ArrowDown" || e.key === "ArrowRight") { e.preventDefault(); move(index, 1); }
+                        else if (e.key === "ArrowUp" || e.key === "ArrowLeft") { e.preventDefault(); move(index, -1); }
+                        else if (e.key === "Enter") { e.preventDefault(); choose(item.id); }
+                      }}
+                      className="flex min-h-11 w-full items-center justify-between gap-3 px-3.5 py-2.5 text-left text-sm text-text-primary transition-colors hover:bg-surface-secondary focus-visible:bg-surface-secondary focus-visible:outline-none"
+                    >
+                      {item.label}
+                      <span aria-hidden className={`grid size-4 shrink-0 place-items-center rounded-full border ${selected ? "border-accent" : "border-border"}`}>
+                        {selected && <span className="size-2 rounded-full bg-accent" />}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+              <div className="border-t border-border p-2">
+                <Button size="sm" fullWidth isDisabled={disabled || !picked} onPress={() => picked && choose(picked)} className="rounded-lg bg-accent font-medium text-white">
+                  Kirim pilihan
+                </Button>
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
 /** True when the message carries structured content worth rendering as more than text. */
 export function isRich(message: ChatMessage) {
   const p = payloadOf(message);
   return (
+    (message.type === "LIST" && Array.isArray(p.list?.items)) ||
     ((message.type === "BUTTONS" || message.type === "TEMPLATE") && Array.isArray(p.buttons)) ||
     p.template === "outage_notice" ||
     p.template === "maintenance_notice" ||
@@ -319,6 +413,10 @@ export default function RichContent({
 
   if (message.type === "CARD" && p.visitSchedule) {
     return <VisitScheduleCard content={message.content} schedule={p.visitSchedule} interactive={interactive} disabled={disabled} onAction={onAction} />;
+  }
+
+  if (message.type === "LIST" && Array.isArray(p.list?.items)) {
+    return <ListMessage message={message} items={p.list.items.map(toButton)} label={p.list.label || "Lihat pilihan"} interactive={interactive} disabled={disabled} onAction={onAction} />;
   }
 
   // Campaign and outage templates carry buttons too ("Berhenti promo", "Sudah lancar"), so they render the same way.

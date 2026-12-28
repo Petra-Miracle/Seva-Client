@@ -232,6 +232,21 @@ function Chat() {
   const [error, setError] = useState<string | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
   const [working, setWorking] = useState("membaca pesan Kakak");
+  // Fase 7: quick replies show only the typing dots; the "SevaAI sedang ..." line appears after 2.5 s
+  // (from the backend's message:processing event, or this local guess when realtime is off).
+  const [showWorking, setShowWorking] = useState(false);
+  const workingTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const startWorking = (label: string) => {
+    setWorking(label);
+    setShowWorking(false);
+    if (workingTimer.current) clearTimeout(workingTimer.current);
+    workingTimer.current = setTimeout(() => setShowWorking(true), 2500);
+  };
+  const stopWorking = () => {
+    if (workingTimer.current) clearTimeout(workingTimer.current);
+    workingTimer.current = null;
+    setShowWorking(false);
+  };
   const [highlight, setHighlight] = useState<string | null>(null);
   const [showScrollBottom, setShowScrollBottom] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
@@ -336,6 +351,12 @@ function Chat() {
   useChannelEvents(conversationId ? `conversation-${conversationId}` : null, ["message:new", "conversation:status"], () => {
     if (conversationId && !sendingRef.current) void refresh(conversationId).catch(() => {});
   });
+  useChannelEvents(conversationId ? `conversation-${conversationId}` : null, ["message:processing"], (_event, data) => {
+    const label = (data as { label?: string } | null)?.label;
+    if (!sendingRef.current || !label) return;
+    setWorking(label);
+    setShowWorking(true);
+  });
   // Fase 4: technician status changes made in /tickets show up here right away.
   useChannelEvents(partnerId ? `partner-${partnerId}-visits` : null, ["visit:updated"], (_event, data) => {
     const target = (data as { conversationId?: string | null } | null)?.conversationId;
@@ -343,7 +364,11 @@ function Chat() {
   });
 
   useEffect(() => {
-    scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight, behavior: "smooth" });
+    const el = scrollRef.current;
+    if (!el) return;
+    // Empty chat: keep the welcome title in view (short phones would otherwise scroll past it).
+    if (visibleMessages.length === 0 && !sending) el.scrollTo({ top: 0 });
+    else el.scrollTo({ top: el.scrollHeight, behavior: "smooth" });
   }, [visibleMessages, sending]);
 
   useEffect(() => {
@@ -361,7 +386,7 @@ function Chat() {
     if (!conversationId || sending) return;
     setSending(true);
     sendingRef.current = true;
-    setWorking(describeWork(body));
+    startWorking(describeWork(body));
     setError(null);
     const pendingId = `pending-${++pendingSeq.current}`;
     const shown = body.text ?? body.label;
@@ -383,6 +408,7 @@ function Chat() {
     } finally {
       sendingRef.current = false;
       setSending(false);
+      stopWorking();
     }
   };
 
@@ -404,7 +430,7 @@ function Chat() {
     const isImage = file.type.startsWith("image");
     setSending(true);
     sendingRef.current = true;
-    setWorking(describeWork({ media: isImage ? "image" : "audio" }));
+    startWorking(describeWork({ media: isImage ? "image" : "audio" }));
     setError(null);
     // Same as text: the attachment bubble shows at once while the upload and reply run.
     const pending: ChatMessage = { id: `pending-${++pendingSeq.current}`, sender: "CUSTOMER", type: isImage ? "IMAGE" : "AUDIO", content: isImage ? "[foto]" : "[voice note]", createdAt: nowIso() };
@@ -423,6 +449,7 @@ function Chat() {
     } finally {
       sendingRef.current = false;
       setSending(false);
+      stopWorking();
     }
   };
 
@@ -981,7 +1008,7 @@ function Chat() {
                       <BotAvatar sender="BOT" />
                       <div className="flex items-center gap-2.5 rounded-bubble rounded-tl-md border border-border bg-surface px-4 py-2.5 shadow-soft" role="status" aria-live="polite">
                         <TypingDots />
-                        <span className="text-xs text-text-secondary">SevaAI sedang {working}…</span>
+                        {showWorking ? <span className="text-xs text-text-secondary">SevaAI sedang {working}…</span> : <span className="sr-only">SevaAI sedang mengetik</span>}
                       </div>
                     </motion.div>
                   )}
