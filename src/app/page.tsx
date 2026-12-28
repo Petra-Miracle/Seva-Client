@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
@@ -8,7 +9,6 @@ import { Button } from "@heroui/react";
 import {
   ArrowRight,
   Bot,
-  CheckCircle2,
   LayoutDashboard,
   MessageCircle,
   Pause,
@@ -17,7 +17,16 @@ import {
   TicketCheck,
   WifiOff,
 } from "lucide-react";
-import { Logo, LogoMark } from "@/components/layout/Logo";
+import { Logo } from "@/components/layout/Logo";
+
+const OpeningScene3D = dynamic(() => import("@/components/opening/OpeningScene3D"), {
+  ssr: false,
+  loading: () => (
+    <div className="grid h-[300px] w-full place-items-center sm:h-[340px]">
+      <div className="size-10 animate-spin rounded-full border-2 border-white/15 border-t-mint-strong" />
+    </div>
+  ),
+});
 
 const ease = [0.22, 1, 0.36, 1] as const;
 const INTRO_SEEN_KEY = "seva:introSeen";
@@ -97,7 +106,6 @@ function StoryStage({
   elapsed: number;
   onJumpAct: (index: number) => void;
 }) {
-  const rep = reduced ? 0 : Infinity;
   return (
     <div className="relative mx-auto w-full max-w-[560px]">
       <div className="relative overflow-hidden rounded-2xl border border-white/10 bg-[#0f2b31] p-5 shadow-[0_24px_60px_-28px_rgb(0_0_0/0.55)] sm:p-6">
@@ -118,224 +126,82 @@ function StoryStage({
           </span>
         </div>
 
-        {/* Animated illustration scene */}
-        <div className="relative mt-5 flex h-[280px] flex-col justify-between sm:h-[300px]">
-          <AnimatePresence mode="wait">
-            {act === 0 && (
-              <motion.div
-                key="act-0"
-                initial={{ opacity: 0, y: 14, scale: 0.98 }}
-                animate={{ opacity: 1, y: 0, scale: 1 }}
-                exit={{ opacity: 0, y: -12, scale: 0.98 }}
-                transition={{ duration: 0.4, ease }}
-                className="flex h-full flex-col items-center justify-center"
-              >
-                {/* Thought bubble */}
+        {/* 3D scene + act context */}
+        <div className="relative mt-5">
+          <div className="overflow-hidden rounded-xl border border-white/[0.08] bg-[#0b1f24]">
+            <OpeningScene3D act={act as 0 | 1 | 2} reduced={reduced} />
+          </div>
+
+          <div className="mt-3 min-h-[88px]">
+            <AnimatePresence mode="wait">
+              {act === 0 && (
                 <motion.div
-                  initial={{ opacity: 0, y: 8 }}
+                  key="act-0"
+                  initial={{ opacity: 0, y: 10 }}
                   animate={{ opacity: 1, y: 0 }}
-                  transition={{ delay: 0.25, duration: 0.4, ease }}
-                  className="mb-4 inline-flex items-center gap-2 rounded-2xl border border-[#f87171]/35 bg-[#f87171]/15 px-3.5 py-2 text-xs font-medium text-[#fecaca]"
+                  exit={{ opacity: 0, y: -8 }}
+                  transition={{ duration: 0.28, ease }}
+                  className="space-y-2.5"
                 >
-                  <WifiOff className="size-4 shrink-0 text-[#f87171]" />
-                  &ldquo;Loh, internet tiba-tiba mati… lampu LOS merah!&rdquo;
-                </motion.div>
-
-                {/* Person + Laptop + Router SVG scene */}
-                <svg viewBox="0 0 360 175" className="h-[168px] w-full max-w-[360px]" role="img" aria-label="Ilustrasi pengguna kebingungan dengan router LOS merah">
-                  {/* Desk */}
-                  <rect x="28" y="138" width="304" height="8" rx="4" fill="rgba(255,255,255,0.14)" />
-
-                  {/* Person silhouette (left) */}
-                  <g>
-                    <motion.g
-                      animate={{ y: [0, -2, 0] }}
-                      transition={{ duration: 2.6, repeat: rep, ease: "easeInOut" }}
-                    >
-                      <circle cx="96" cy="58" r="21" fill="#e2f3ef" />
-                      <path d="M74 56c0-14 10-24 22-24 13 0 22 9 22 22-5-5-11-7-19-7-10 0-18 3-25 9z" fill="#147d70" />
-                      {/* Concerned brows */}
-                      <path d="M88 57h4M100 57h4" stroke="#092c35" strokeWidth="2" strokeLinecap="round" />
-                      <path d="M90 66c3-2 9-2 12 0" stroke="#092c35" strokeWidth="1.8" strokeLinecap="round" fill="none" />
-                    </motion.g>
-                    {/* Torso */}
-                    <path d="M62 138c2-34 15-52 34-52s32 18 34 52z" fill="#147d70" />
-                    {/* Arm reaching toward laptop */}
-                    <path d="M118 105l34 22" stroke="#147d70" strokeWidth="12" strokeLinecap="round" />
-                    <circle cx="152" cy="127" r="6" fill="#e2f3ef" />
-                  </g>
-
-                  {/* Laptop (center) */}
-                  <g>
-                    <rect x="148" y="88" width="84" height="50" rx="6" fill="#15323a" stroke="rgba(255,255,255,0.28)" strokeWidth="2" />
-                    <rect x="155" y="95" width="70" height="36" rx="3" fill="#092c35" />
-                    {/* Loading/disconnected icon inside laptop */}
-                    <circle cx="190" cy="113" r="10" fill="rgba(248,113,113,0.18)" />
-                    <path d="M186 109l8 8M194 109l-8 8" stroke="#f87171" strokeWidth="2" strokeLinecap="round" />
-                    <rect x="136" y="135" width="108" height="6" rx="3" fill="rgba(255,255,255,0.3)" />
-                  </g>
-
-                  {/* Router with blinking red LOS light (right) */}
-                  <g>
-                    <line x1="274" y1="88" x2="269" y2="54" stroke="rgba(255,255,255,0.45)" strokeWidth="3.5" strokeLinecap="round" />
-                    <line x1="306" y1="88" x2="311" y2="54" stroke="rgba(255,255,255,0.45)" strokeWidth="3.5" strokeLinecap="round" />
-                    <rect x="260" y="108" width="60" height="30" rx="6" fill="#1a3c45" stroke="rgba(255,255,255,0.25)" strokeWidth="1.5" />
-                    <circle cx="274" cy="123" r="3" fill="#8fe4cc" opacity="0.7" />
-                    <circle cx="286" cy="123" r="3" fill="rgba(255,255,255,0.25)" />
-                    {/* Blinking red LOS LED + ping ring */}
-                    <motion.circle
-                      cx="302"
-                      cy="123"
-                      r="9"
-                      fill="none"
-                      stroke="#f87171"
-                      strokeWidth="2"
-                      animate={{ r: [4, 13], opacity: [0.9, 0] }}
-                      transition={{ duration: 1.1, repeat: rep }}
-                    />
-                    <motion.circle
-                      cx="302"
-                      cy="123"
-                      r="3.8"
-                      fill="#f87171"
-                      animate={{ opacity: [1, 0.25, 1] }}
-                      transition={{ duration: 0.7, repeat: rep }}
-                    />
-                    {/* Broken signal arcs */}
-                    <motion.path
-                      d="M277 45a18 18 0 0 1 26 0"
-                      fill="none"
-                      stroke="#f87171"
-                      strokeWidth="2.2"
-                      strokeLinecap="round"
-                      strokeDasharray="4 4"
-                      animate={{ opacity: [0.3, 1, 0.3] }}
-                      transition={{ duration: 1.1, repeat: rep }}
-                    />
-                  </g>
-                </svg>
-
-                <p className="mt-1 text-xs text-white/62">
-                  Sinyal fiber terputus · LOS merah aktif
-                </p>
-              </motion.div>
-            )}
-
-            {act === 1 && (
-              <motion.div
-                key="act-1"
-                initial={{ opacity: 0, y: 14, scale: 0.98 }}
-                animate={{ opacity: 1, y: 0, scale: 1 }}
-                exit={{ opacity: 0, y: -12, scale: 0.98 }}
-                transition={{ duration: 0.4, ease }}
-                className="flex h-full flex-col justify-center gap-4"
-              >
-                <div className="flex items-center justify-between text-xs text-white/70">
-                  <span className="inline-flex items-center gap-1.5 font-medium text-white">
-                    <MessageCircle className="size-4 text-mint-strong" />
-                    Pelanggan membuka SevaAI
-                  </span>
-                  <span className="text-[11px] text-mint-strong">Mengirim pesan…</span>
-                </div>
-
-                {/* Animated typing bubble */}
-                <div className="ml-auto max-w-[90%] rounded-2xl rounded-tr-sm bg-mint px-4 py-3 text-sm font-medium leading-6 text-ink shadow-lg">
-                  <TypewriterText key="typer" text={TYPED_QUERY} active={act === 1} reduced={reduced} />
-                </div>
-
-                {/* Signal pulse flying from customer message to SevaAI */}
-                <div className="relative flex items-center justify-between px-4 py-3">
-                  <span className="grid size-10 place-items-center rounded-xl border border-white/15 bg-white/[0.08] text-xs font-semibold text-white">
-                    Anda
-                  </span>
-                  <div className="relative mx-3 h-px flex-1 bg-white/15">
-                    <motion.span
-                      animate={{ left: ["0%", "96%"], opacity: [0, 1, 0] }}
-                      transition={{ duration: 1.05, repeat: rep, ease: "easeInOut" }}
-                      className="absolute -top-1 size-2 rounded-full bg-mint-strong"
-                    />
+                  <div className="inline-flex items-center gap-2 rounded-xl border border-[#f87171]/35 bg-[#f87171]/12 px-3 py-2 text-xs font-medium text-[#fecaca]">
+                    <WifiOff className="size-4 shrink-0 text-[#f87171]" />
+                    <span>&ldquo;Loh, internet tiba-tiba mati… lampu LOS merah!&rdquo;</span>
                   </div>
-                  <span className="grid size-10 place-items-center rounded-xl border border-mint-strong/40 bg-mint-strong/15 text-mint-strong">
-                    <LogoMark tone="dark" className="h-5 w-auto" />
-                  </span>
-                </div>
+                  <p className="text-xs text-white/62">Sinyal fiber terputus · LOS merah aktif</p>
+                </motion.div>
+              )}
 
-                {/* Bot thinking card */}
-                <div className="flex items-center gap-2.5 self-start rounded-2xl rounded-tl-sm border border-white/15 bg-white/[0.08] px-4 py-2.5 text-xs text-white/85">
-                  <Bot className="size-4 text-mint-strong" />
-                  <span>Memeriksa status gangguan di area Kakak</span>
-                  <span className="flex items-center gap-1">
-                    {[0, 1, 2].map((i) => (
-                      <motion.span
-                        key={i}
-                        className="size-1 rounded-full bg-mint-strong"
-                        animate={{ y: [0, -3, 0], opacity: [0.4, 1, 0.4] }}
-                        transition={{ duration: 0.75, repeat: rep, delay: i * 0.14 }}
-                      />
-                    ))}
-                  </span>
-                </div>
-              </motion.div>
-            )}
-
-            {act === 2 && (
-              <motion.div
-                key="act-2"
-                initial={{ opacity: 0, y: 14, scale: 0.98 }}
-                animate={{ opacity: 1, y: 0, scale: 1 }}
-                exit={{ opacity: 0, y: -12, scale: 0.98 }}
-                transition={{ duration: 0.4, ease }}
-                className="flex h-full flex-col justify-center gap-3"
-              >
-                {/* Outage detection card */}
+              {act === 1 && (
                 <motion.div
-                  initial={{ opacity: 0, x: -12 }}
-                  animate={{ opacity: 1, x: 0 }}
-                  transition={{ delay: 0.12, duration: 0.4, ease }}
-                  className="rounded-xl border border-[#fbbf24]/30 bg-[#fbbf24]/10 p-3.5"
+                  key="act-1"
+                  initial={{ opacity: 0, y: 10 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -8 }}
+                  transition={{ duration: 0.28, ease }}
+                  className="space-y-2.5"
                 >
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[#fde68a]">
+                  <div className="flex items-center justify-between text-[11px] text-white/70">
+                    <span className="inline-flex items-center gap-1.5 font-medium text-white">
+                      <MessageCircle className="size-3.5 text-mint-strong" />
+                      Pelanggan membuka SevaAI
+                    </span>
+                    <span className="text-mint-strong">Mengirim pesan…</span>
+                  </div>
+                  <div className="rounded-2xl rounded-tr-sm bg-mint px-3.5 py-2.5 text-sm font-medium leading-6 text-ink shadow-lg">
+                    <TypewriterText key="typer" text={TYPED_QUERY} active={act === 1} reduced={reduced} />
+                  </div>
+                  <div className="flex items-center gap-2 text-[11px] text-white/60">
+                    <Bot className="size-3.5 text-mint-strong" />
+                    <span>SevaAI memeriksa status gangguan di area Kakak…</span>
+                  </div>
+                </motion.div>
+              )}
+
+              {act === 2 && (
+                <motion.div
+                  key="act-2"
+                  initial={{ opacity: 0, y: 10 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -8 }}
+                  transition={{ duration: 0.28, ease }}
+                  className="grid gap-2 sm:grid-cols-2"
+                >
+                  <div className="rounded-xl border border-[#fbbf24]/30 bg-[#fbbf24]/10 p-3">
+                    <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-[#fde68a]">
                       <RadioTower className="size-3.5" /> Gangguan area terdeteksi
                     </span>
-                    <span className="rounded-full bg-[#fbbf24]/20 px-2 py-0.5 text-[10px] font-semibold text-[#fde68a]">
-                      Sedang ditangani
-                    </span>
+                    <p className="mt-1 text-xs leading-5 text-white/85">Kabel fiber jalur utama · Estimasi pulih 21.00 WITA</p>
                   </div>
-                  <p className="mt-1.5 text-sm font-medium text-white">Kabel fiber jalur utama — Estimasi pulih 21.00 WITA</p>
-                </motion.div>
-
-                {/* Auto ticket card */}
-                <motion.div
-                  initial={{ opacity: 0, x: -12 }}
-                  animate={{ opacity: 1, x: 0 }}
-                  transition={{ delay: 0.36, duration: 0.4, ease }}
-                  className="rounded-xl border border-mint-strong/35 bg-accent/35 p-3.5"
-                >
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="inline-flex items-center gap-1.5 text-xs font-medium text-mint-strong">
-                      <TicketCheck className="size-3.5" /> Tiket otomatis dibuat
+                  <div className="rounded-xl border border-mint-strong/35 bg-accent/35 p-3">
+                    <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-mint-strong">
+                      <TicketCheck className="size-3.5" /> Tiket #A84F2C dibuat
                     </span>
-                    <span className="font-mono text-xs font-semibold text-white">#A84F2C</span>
+                    <p className="mt-1 text-xs leading-5 text-white/85">Pelanggan diberi tahu otomatis saat jaringan normal.</p>
                   </div>
-                  <p className="mt-1.5 text-xs leading-5 text-white/85">
-                    Anda akan langsung diberi tahu begitu jaringan kembali normal — tanpa perlu menunggu antrean CS.
-                  </p>
                 </motion.div>
-
-                {/* Resolved confirmation */}
-                <motion.div
-                  initial={{ opacity: 0, y: 8 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ delay: 0.65, duration: 0.35, ease }}
-                  className="mt-1 flex items-center justify-center gap-2 rounded-xl border border-white/10 bg-white/[0.06] py-2 text-xs font-medium text-mint-strong"
-                >
-                  <CheckCircle2 className="size-4" />
-                  Siap? Membuka ruang chat langsung…
-                </motion.div>
-              </motion.div>
-            )}
-          </AnimatePresence>
+              )}
+            </AnimatePresence>
+          </div>
         </div>
 
         {/* Bottom act stepper */}
