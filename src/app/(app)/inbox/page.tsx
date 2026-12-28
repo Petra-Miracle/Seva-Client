@@ -7,9 +7,12 @@ import { Avatar, AvatarFallback, Button, Input, Spinner, toast } from "@heroui/r
 import {
   AlertTriangle,
   ArrowLeft,
+  BellRing,
   Bot,
   CornerDownLeft,
   Hand,
+  IdCard,
+  LockKeyhole,
   Inbox as InboxIcon,
   MapPin,
   MessageSquareDashed,
@@ -27,12 +30,16 @@ import {
   clock,
   CONVERSATION_STATUS,
   fullDate,
+  HANDOFF_REASON,
   initials,
   INVOICE_STATUS,
   LIFECYCLE,
+  maskedNote,
   PRIORITY,
+  promoConsent,
   rupiah,
   SENTIMENT,
+  serviceConsent,
   SENDER_HINT,
   SENDER_LABEL,
   senderLabel,
@@ -49,9 +56,12 @@ type Customer = {
   id: string;
   name: string;
   phone: string;
+  customerNumber?: string;
   village?: string | null;
   lifecycleStage: string;
+  serviceOptIn?: boolean;
   marketingOptIn: boolean;
+  marketingOptOutAt?: string | null;
   subscriptions?: {
     id: string;
     status: string;
@@ -75,7 +85,6 @@ type Conversation = {
   messages?: ChatMessage[];
 };
 
-const HANDOFF_REASON: Record<string, string> = { PELANGGAN_KESAL: "Pelanggan kesal" };
 
 type Filter = "ALL" | "NEEDS_HUMAN" | "HUMAN" | "BOT" | "CLOSED";
 
@@ -147,6 +156,12 @@ function MessageBubble({ message }: { message: ChatMessage }) {
         >
           {isRich(message) ? <RichContent message={message} /> : <p className="whitespace-pre-wrap">{message.content}</p>}
         </div>
+        {maskedNote(message.payload) && (
+          <p className="mt-1 flex items-center gap-1 text-xs text-text-secondary">
+            <LockKeyhole className="size-3" />
+            {maskedNote(message.payload)}
+          </p>
+        )}
       </div>
     </motion.div>
   );
@@ -499,6 +514,9 @@ function Inbox({ partnerId }: { partnerId: string }) {
             </div>
             <div className="divide-y divide-border/70">
               <ProfileRow icon={<Phone className="size-4" />} label="Nomor HP" value={customer.phone} />
+              {customer.customerNumber && (
+                <ProfileRow icon={<IdCard className="size-4" />} label="ID pelanggan" value={<span className="font-mono text-sm tabular-nums">{customer.customerNumber}</span>} />
+              )}
               {customer.village && <ProfileRow icon={<MapPin className="size-4" />} label="Desa" value={customer.village} />}
               <ProfileRow
                 icon={<UserRound className="size-4" />}
@@ -543,9 +561,21 @@ function Inbox({ partnerId }: { partnerId: string }) {
                 }
               />
               <ProfileRow
+                icon={<BellRing className="size-4" />}
+                label="Kabar layanan"
+                value={<Pill tone={serviceConsent(customer).tone} size="xs">{serviceConsent(customer).label}</Pill>}
+              />
+              <ProfileRow
                 icon={<Sparkles className="size-4" />}
-                label="Opt-in promosi"
-                value={<Pill tone={customer.marketingOptIn ? "success" : "neutral"} size="xs">{customer.marketingOptIn ? "Bersedia" : "Tidak bersedia"}</Pill>}
+                label="Info promo"
+                value={
+                  <span className="flex flex-wrap items-center gap-2">
+                    <Pill tone={promoConsent(customer).tone} size="xs">{promoConsent(customer).label}</Pill>
+                    {!customer.marketingOptIn && customer.marketingOptOutAt && (
+                      <span className="block w-full text-xs font-normal text-text-secondary">Sejak {fullDate(customer.marketingOptOutAt)}</span>
+                    )}
+                  </span>
+                }
               />
             </div>
           </motion.div>

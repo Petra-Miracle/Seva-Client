@@ -21,6 +21,7 @@ import {
   SlidersHorizontal,
   Sparkles,
   Square,
+  LockKeyhole,
   UserRound,
   Wifi,
   X,
@@ -28,8 +29,9 @@ import {
 import { usePartner } from "@/hooks/usePartner";
 import { useInterval } from "@/hooks/useInterval";
 import { api, errorMessage, isAbort } from "@/lib/api";
-import { clock, CONVERSATION_STATUS, SENDER_HINT, senderLabel } from "@/lib/format";
+import { clock, CONVERSATION_STATUS, maskedNote, SENDER_HINT, senderLabel } from "@/lib/format";
 import { useChannelEvents } from "@/lib/realtime";
+import { SidebarToggle } from "@/components/layout/SidebarToggle";
 import { Logo, LogoMark } from "@/components/layout/Logo";
 import AppSelect from "@/components/ui/AppSelect";
 import Pill from "@/components/ui/Pill";
@@ -105,6 +107,35 @@ function BotAvatar({ sender }: { sender: string }) {
   );
 }
 
+/** A promo keeps its "Berhenti promo" button live even after newer messages (opt-out must always work). */
+const isPromo = (message: ChatMessage) => (message.payload as { category?: string } | undefined)?.category === "MARKETING";
+
+type SessionResponse = { conversation: { id: string }; customer?: { customerNumber?: string } };
+
+/**
+ * The simulated customer's demo ID. Its last 4 digits answer the bot's security question (Fase 2.2),
+ * shown here so testers know the answer.
+ */
+function DemoCustomerId({ customerNumber, tone }: { customerNumber: string; tone: "dark" | "light" }) {
+  const digits = customerNumber.replace(/\D/g, "");
+  const head = customerNumber.slice(0, customerNumber.length - 4);
+  const tail = digits.slice(-4);
+  const dark = tone === "dark";
+  return (
+    <div className={dark ? "mt-3 rounded-lg border border-white/[0.08] px-2.5 py-2" : "mt-5 rounded-xl border border-border bg-surface-secondary p-3"}>
+      <div className="flex items-center justify-between gap-2">
+        <span className={`text-xs ${dark ? "text-white/50" : "font-medium text-text-primary"}`}>ID pelanggan</span>
+        <span className={`text-xs ${dark ? "text-white/40" : "text-text-secondary"}`}>Data demo</span>
+      </div>
+      <p className={`mt-1 font-mono text-sm tabular-nums ${dark ? "text-white/60" : "text-text-secondary"}`}>
+        {head}
+        <span className={dark ? "font-medium text-white" : "font-medium text-text-primary"}>{tail}</span>
+      </p>
+      <p className={`mt-1 text-xs leading-5 ${dark ? "text-white/40" : "text-text-secondary"}`}>Ketik {tail} saat SevaAI meminta 4 digit terakhir.</p>
+    </div>
+  );
+}
+
 export default function ChatPage() {
   const { partnerId } = usePartner();
   return <Chat key={partnerId} />;
@@ -114,7 +145,7 @@ const nowIso = () => new Date().toISOString();
 
 function Chat() {
   const { partnerId, setPartnerId, partners, loading: partnersLoading, error: partnerError, reload: reloadPartners } = usePartner();
-  const [session, setSession] = useState<{ partnerId: string; id: string } | null>(null);
+  const [session, setSession] = useState<{ partnerId: string; id: string; customerNumber?: string } | null>(null);
   const [sessionFailure, setSessionFailure] = useState<{ partnerId: string; message: string } | null>(null);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [status, setStatus] = useState("BOT");
@@ -133,6 +164,7 @@ function Chat() {
   const scrollRef = useRef<HTMLDivElement>(null);
   const pendingSeq = useRef(0);
   const conversationId = session?.partnerId === partnerId ? session.id : null;
+  const customerNumber = conversationId ? session?.customerNumber ?? null : null;
   const visibleMessages = useMemo(() => (conversationId ? messages : []), [conversationId, messages]);
   const creatingSession = Boolean(partnerId && !conversationId && sessionFailure?.partnerId !== partnerId);
 
@@ -145,12 +177,12 @@ function Chat() {
       setError(null);
       setStatus("BOT");
       try {
-        const response = await api<{ conversation: { id: string } }>("/api/chat/sessions", {
+        const response = await api<SessionResponse>("/api/chat/sessions", {
           method: "POST",
           body: JSON.stringify({ partnerId, profile: nextProfile }),
         });
         setMessages([]);
-        setSession({ partnerId, id: response.conversation.id });
+        setSession({ partnerId, id: response.conversation.id, customerNumber: response.customer?.customerNumber });
       } catch (cause) {
         const message = errorMessage(cause, "Percakapan baru gagal dibuat.");
         setSessionFailure({ partnerId, message });
@@ -164,12 +196,12 @@ function Chat() {
   useEffect(() => {
     if (!partnerId) return;
     const controller = new AbortController();
-    api<{ conversation: { id: string } }>("/api/chat/sessions", {
+    api<SessionResponse>("/api/chat/sessions", {
       method: "POST",
       body: JSON.stringify({ partnerId, profile: "baru" }),
       signal: controller.signal,
     }).then(
-      (response) => setSession({ partnerId, id: response.conversation.id }),
+      (response) => setSession({ partnerId, id: response.conversation.id, customerNumber: response.customer?.customerNumber }),
       (cause: unknown) => {
         if (isAbort(cause)) return;
         const message = errorMessage(cause, "Percakapan baru gagal dibuat.");
@@ -332,27 +364,33 @@ function Chat() {
   return (
     <div className="flex h-dvh overflow-hidden">
       {/* Sidebar */}
-      <aside className="hidden w-72 shrink-0 flex-col overflow-hidden bg-ink text-white lg:flex">
-        <div className="flex h-16 items-center px-5">
-          <Logo tone="dark" />
+      <aside className="hidden w-72 shrink-0 flex-col overflow-hidden bg-ink text-white lg:flex lg:collapsed:w-16">
+        <div className="flex h-16 items-center gap-2 pl-5 pr-3 lg:collapsed:justify-center lg:collapsed:px-0">
+          <span className="lg:collapsed:hidden">
+            <Logo tone="dark" />
+          </span>
+          <span className="ml-auto lg:collapsed:ml-0">
+            <SidebarToggle />
+          </span>
         </div>
 
         <div className="space-y-3 px-3">
-          <Link href="/dashboard" className="flex h-9 items-center gap-2.5 rounded-lg px-2.5 text-sm text-white/60 transition-colors hover:bg-white/[0.04] hover:text-white">
-            <ArrowLeft className="size-4 text-white/45" strokeWidth={1.75} />
-            Kembali ke konsol
+          <Link href="/dashboard" title="Kembali ke konsol" className="flex h-9 items-center gap-2.5 rounded-lg px-2.5 text-sm lg:collapsed:justify-center lg:collapsed:px-0 text-white/60 transition-colors hover:bg-white/[0.04] hover:text-white">
+            <ArrowLeft className="size-4 shrink-0 text-white/45" strokeWidth={1.75} />
+            <span className="lg:collapsed:sr-only">Kembali ke konsol</span>
           </Link>
           <Button
-            className="h-10 w-full rounded-lg bg-white/[0.92] font-medium text-ink hover:bg-white"
+            aria-label="Percakapan baru"
+            className="h-10 w-full rounded-lg bg-white/[0.92] font-medium text-ink hover:bg-white lg:collapsed:min-w-0 lg:collapsed:px-0"
             onPress={() => void createSession(profile)}
             isDisabled={creatingSession || !partnerId}
           >
-            <Plus className="size-4" />
-            Percakapan baru
+            <Plus className="size-4 shrink-0" />
+            <span className="lg:collapsed:sr-only">Percakapan baru</span>
           </Button>
         </div>
 
-        <div className="mt-6 px-3">
+        <div className="mt-6 px-3 lg:collapsed:hidden">
           <p className="mb-2 px-2.5 text-xs text-white/40">Mitra</p>
           <AppSelect
             ariaLabel="Pilih mitra"
@@ -366,7 +404,7 @@ function Chat() {
           />
         </div>
 
-        <div className="mt-6 px-3">
+        <div className="mt-6 px-3 lg:collapsed:hidden">
           <p className="mb-2 px-2.5 text-xs text-white/40">Simulasikan sebagai</p>
           <div className="space-y-0.5">
             {profiles.map((item) => {
@@ -390,9 +428,10 @@ function Chat() {
               );
             })}
           </div>
+          {customerNumber && <DemoCustomerId customerNumber={customerNumber} tone="dark" />}
         </div>
 
-        <div className="mt-6 flex min-h-0 flex-1 flex-col px-3">
+        <div className="mt-6 flex min-h-0 flex-1 flex-col px-3 lg:collapsed:invisible">
           <p className="mb-2 px-2.5 text-xs text-white/40">Pesan Anda</p>
           <div className="no-scrollbar space-y-0.5 overflow-y-auto">
             {customerMessages.slice(-8).reverse().map((message) => (
@@ -411,7 +450,7 @@ function Chat() {
           </div>
         </div>
 
-        <div className="m-3 rounded-xl border border-white/[0.08] p-3">
+        <div className="m-3 rounded-xl border border-white/[0.08] p-3 lg:collapsed:hidden">
           <p className="text-xs font-medium text-white/80">Data demo</p>
           <p className="mt-1 text-xs leading-5 text-white/45">Gunakan data fiktif. Foto & suara hanya diproses sementara, tidak disimpan.</p>
         </div>
@@ -459,7 +498,7 @@ function Chat() {
               aria-label="Pengaturan percakapan"
               aria-expanded={menuOpen}
               aria-controls="chat-settings"
-              className="grid size-9 shrink-0 place-items-center rounded-lg border border-border bg-surface text-text-secondary transition-colors hover:bg-surface-tertiary hover:text-text-primary lg:hidden"
+              className="grid size-9 shrink-0 place-items-center rounded-lg border border-border bg-surface text-text-secondary transition-colors hover:bg-surface-tertiary hover:text-text-primary lg:hidden lg:collapsed:grid"
             >
               <SlidersHorizontal className="size-4" />
             </button>
@@ -559,7 +598,7 @@ function Chat() {
                             }`}
                           >
                             {rich ? (
-                              <RichContent message={message} onAction={!isCustomer ? sendAction : undefined} disabled={sending || index !== lastBotIndex || status !== "BOT"} />
+                              <RichContent message={message} onAction={!isCustomer ? sendAction : undefined} disabled={sending || status !== "BOT" || (index !== lastBotIndex && !isPromo(message))} />
                             ) : (
                               <p className="whitespace-pre-wrap">{message.content}</p>
                             )}
@@ -573,6 +612,12 @@ function Chat() {
                                 {message.sender === "AI" ? <Sparkles className="size-3" /> : message.sender === "AGENT" ? <Headset className="size-3" /> : <Bot className="size-3" />}
                                 {senderLabel(message)}
                                 <span className="sr-only">: {SENDER_HINT[message.sender]}</span>
+                              </span>
+                            )}
+                            {isCustomer && maskedNote(message.payload) && (
+                              <span className="inline-flex items-center gap-1">
+                                <LockKeyhole className="size-3" />
+                                {maskedNote(message.payload)} ·
                               </span>
                             )}
                             {message.createdAt && <span>{clock(message.createdAt)}</span>}
@@ -714,7 +759,7 @@ function Chat() {
       <AnimatePresence>
         {menuOpen && (
           <motion.div
-            className="fixed inset-0 z-50 lg:hidden"
+            className="fixed inset-0 z-50 lg:hidden lg:collapsed:block"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
@@ -730,7 +775,7 @@ function Chat() {
               animate={{ y: 0 }}
               exit={{ y: "100%" }}
               transition={{ type: "spring", stiffness: 360, damping: 36 }}
-              className="absolute inset-x-0 bottom-0 max-h-[85dvh] overflow-y-auto rounded-t-3xl border-t border-border bg-surface p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] shadow-2xl"
+              className="absolute inset-x-0 bottom-0 mx-auto max-h-[85dvh] w-full overflow-y-auto rounded-t-3xl border-t border-border bg-surface p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] shadow-2xl md:max-w-xl md:border-x"
             >
               <div className="mx-auto mb-4 h-1.5 w-10 rounded-full bg-border" />
               <div className="flex items-start justify-between gap-3">
@@ -799,6 +844,8 @@ function Chat() {
                   })}
                 </div>
               </div>
+
+              {customerNumber && <DemoCustomerId customerNumber={customerNumber} tone="light" />}
 
               <Button
                 className="mt-5 h-11 w-full rounded-xl"

@@ -2,8 +2,8 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { Button, Card, Input, Label, Spinner, TextField, toast } from "@heroui/react";
-import { CheckCheck, Eye, Filter, Megaphone, MessageSquareText, Plus, Rocket, Send, ShieldCheck, Users } from "lucide-react";
+import { Button, Card, Input, Label, Spinner, TextArea, TextField, toast } from "@heroui/react";
+import { AlertCircle, CheckCheck, Eye, FileText, Filter, Megaphone, MessageSquareText, Plus, Rocket, Send, ShieldCheck, Users } from "lucide-react";
 import { usePartner } from "@/hooks/usePartner";
 import { api, errorMessage } from "@/lib/api";
 import { CAMPAIGN_STATUS, describeRules, initials, numberFormat, TEMPLATE_CATEGORY } from "@/lib/format";
@@ -44,6 +44,95 @@ function PreviewStrip({ preview }: { preview: Preview }) {
         </p>
       </div>
     </motion.div>
+  );
+}
+
+/**
+ * Message templates. A reminder (UTILITY) with promotional words is rejected by the backend, because
+ * Meta bills such a reminder at the marketing rate; the reason is shown under the form.
+ */
+function TemplatesCard({ partnerId, templates, onSaved }: { partnerId: string; templates: Template[]; onSaved: () => void }) {
+  const [draft, setDraft] = useState({ name: "", category: "UTILITY", body: "" });
+  const [saving, setSaving] = useState(false);
+  const [formError, setFormError] = useState<string | null>(null);
+  const canSave = Boolean(draft.name.trim() && draft.body.trim());
+
+  const save = async () => {
+    if (!canSave) return;
+    setSaving(true);
+    setFormError(null);
+    try {
+      await api("/api/templates", { method: "POST", body: JSON.stringify({ partnerId, ...draft }) });
+      toast.success("Template disimpan");
+      setDraft({ name: "", category: draft.category, body: "" });
+      onSaved();
+    } catch (cause) {
+      setFormError(errorMessage(cause, "Template gagal disimpan."));
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <Card className="border border-border p-0 shadow-soft">
+      <div className="flex items-center gap-3 border-b border-border px-5 py-4">
+        <span className="grid size-9 place-items-center rounded-xl bg-surface-tertiary text-text-secondary"><FileText className="size-4" /></span>
+        <div>
+          <h2 className="font-heading text-base font-medium">Template pesan</h2>
+          <p className="text-xs text-text-secondary">Pengingat untuk kabar layanan, Penawaran untuk promosi. Penawaran selalu membawa tombol Berhenti promo.</p>
+        </div>
+      </div>
+      <div className="grid gap-5 p-5 lg:grid-cols-[1fr_1.2fr]">
+        <div className="space-y-4">
+          <TextField value={draft.name} onChange={(name) => setDraft((d) => ({ ...d, name }))}>
+            <Label>Nama template</Label>
+            <Input placeholder="Mis. Pengingat jatuh tempo" />
+          </TextField>
+          <AppSelect
+            label="Kategori"
+            items={[
+              { id: "UTILITY", label: TEMPLATE_CATEGORY.UTILITY, description: "Tagihan, gangguan, jadwal. Tanpa promosi" },
+              { id: "MARKETING", label: TEMPLATE_CATEGORY.MARKETING, description: "Promo dan penawaran paket" },
+            ]}
+            value={draft.category}
+            onChange={(category) => category && setDraft((d) => ({ ...d, category }))}
+          />
+          <TextField
+            value={draft.body}
+            onChange={(body) => {
+              setDraft((d) => ({ ...d, body }));
+              setFormError(null);
+            }}
+            isInvalid={Boolean(formError)}
+          >
+            <Label>Isi pesan</Label>
+            <TextArea rows={4} placeholder="Halo Kak {{nama}}, tagihan paket {{paket}} jatuh tempo besok." />
+          </TextField>
+          {formError && (
+            <p role="alert" className="flex items-start gap-1.5 text-xs leading-5 text-danger-fg">
+              <AlertCircle className="mt-0.5 size-3.5 shrink-0" />
+              {formError}
+            </p>
+          )}
+          <Button variant="secondary" className="w-full" isDisabled={!canSave || saving} onPress={save}>
+            {saving ? <Spinner size="sm" color="current" /> : <Plus className="size-4" />}
+            Simpan template
+          </Button>
+        </div>
+        <ul className="divide-y divide-border/70 self-start rounded-xl border border-border">
+          {templates.length === 0 && <li className="px-4 py-3 text-sm text-text-secondary">Belum ada template.</li>}
+          {templates.map((t) => (
+            <li key={t.id} className="px-4 py-3">
+              <div className="flex items-center justify-between gap-3">
+                <p className="truncate text-sm font-medium text-text-primary">{t.name}</p>
+                <span className="shrink-0 text-xs text-text-secondary">{TEMPLATE_CATEGORY[t.category] ?? t.category}</span>
+              </div>
+              <p className="mt-0.5 line-clamp-2 text-xs leading-5 text-text-secondary">{t.body}</p>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </Card>
   );
 }
 
@@ -308,6 +397,10 @@ function Campaigns({ partnerId }: { partnerId: string }) {
           </Card>
         </FadeIn>
       </div>
+
+      <FadeIn delay={0.12}>
+        <TemplatesCard partnerId={partnerId} templates={templates} onSaved={load} />
+      </FadeIn>
 
       {/* Campaign list */}
       <section className="space-y-3">

@@ -1,6 +1,9 @@
 @import "tailwindcss";
 @import "@heroui/styles";
 
+/* Desktop sidebar folded to an icon rail. Set on <html> by AppSidebar (and before paint by the root layout). */
+@custom-variant collapsed (&:where([data-sidebar="collapsed"] *));
+
 /*
  * SevaAI design tokens.
  * HeroUI v3 reads the raw variables below (--accent, --surface, ...), and its

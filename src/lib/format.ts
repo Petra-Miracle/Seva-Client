@@ -149,3 +149,29 @@ export function describeRules(rules: Record<string, unknown> | null | undefined)
   if (r.activeMonthsGte) out.push(`Berlangganan ≥ ${r.activeMonthsGte} bulan`);
   return out;
 }
+
+/** Why a conversation went to CS. Free-text reasons (e.g. "Minta CS") are shown as they are. */
+export const HANDOFF_REASON: Record<string, string> = {
+  PELANGGAN_KESAL: "Pelanggan kesal",
+  VERIFIKASI_GAGAL: "Verifikasi ID gagal 3 kali",
+};
+
+/** Consent layer 1: proactive service notices (gangguan, maintenance, teknisi). */
+export function serviceConsent(customer: { serviceOptIn?: boolean }): { label: string; tone: Tone } {
+  return customer.serviceOptIn ? { label: "Bersedia dikabari", tone: "success" } : { label: "Belum setuju", tone: "neutral" };
+}
+
+/** Consent layer 2: promotions. An explicit "Berhenti promo" reads differently from never opting in. */
+export function promoConsent(customer: { marketingOptIn: boolean; marketingOptOutAt?: string | null }): { label: string; tone: Tone } {
+  if (customer.marketingOptIn) return { label: "Bersedia", tone: "success" };
+  if (customer.marketingOptOutAt) return { label: "Promo dihentikan", tone: "warning" };
+  return { label: "Belum setuju", tone: "neutral" };
+}
+
+/** Customer message the backend stored masked: an ID answer or a secret (OTP, card, password). */
+export function maskedNote(payload: unknown): string | null {
+  const p = (payload && typeof payload === "object" ? payload : {}) as { verification?: boolean; redacted?: string[] };
+  if (p.verification) return "Jawaban verifikasi disamarkan";
+  if (Array.isArray(p.redacted) && p.redacted.length) return "Data sensitif disamarkan";
+  return null;
+}

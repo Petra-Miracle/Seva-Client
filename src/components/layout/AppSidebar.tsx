@@ -24,6 +24,7 @@ import { api } from "@/lib/api";
 import { useChannelEvents, useRealtimeStatus, type RealtimeStatus } from "@/lib/realtime";
 import AppSelect from "@/components/ui/AppSelect";
 import { Logo } from "@/components/layout/Logo";
+import { SidebarToggle } from "@/components/layout/SidebarToggle";
 
 const nav = [
   { href: "/dashboard", label: "Ringkasan", hint: "Metrik & tren", icon: LayoutDashboard },
@@ -60,8 +61,8 @@ function NavList({
             href={item.href}
             onClick={onNavigate}
             aria-current={active ? "page" : undefined}
-            title={item.hint}
-            className={`group relative flex h-9 items-center gap-2.5 rounded-lg px-2.5 text-sm outline-none transition-colors focus-visible:ring-2 focus-visible:ring-mint-strong ${
+            title={`${item.label} · ${item.hint}`}
+            className={`group relative flex h-9 items-center gap-2.5 rounded-lg px-2.5 text-sm lg:collapsed:justify-center lg:collapsed:px-0 outline-none transition-colors focus-visible:ring-2 focus-visible:ring-mint-strong ${
               active ? "text-white" : "text-white/60 hover:bg-white/[0.04] hover:text-white"
             }`}
           >
@@ -76,11 +77,11 @@ function NavList({
               className={`relative size-4 shrink-0 transition-colors ${active ? "text-mint-strong" : "text-white/45 group-hover:text-white/80"}`}
               strokeWidth={1.75}
             />
-            <span className="relative min-w-0 flex-1 truncate">{item.label}</span>
+            <span className="relative min-w-0 flex-1 truncate lg:collapsed:sr-only">{item.label}</span>
             {item.href === "/inbox" && needsHuman > 0 && (
-              <span className="relative inline-flex items-center gap-1.5 text-xs tabular-nums text-[#ffc98f]">
+              <span className="relative inline-flex items-center gap-1.5 text-xs tabular-nums text-[#ffc98f] lg:collapsed:absolute lg:collapsed:right-2 lg:collapsed:top-2">
                 <span className="size-1.5 rounded-full bg-[#ffb86b] ring-[3px] ring-[#ffb86b]/20" />
-                {needsHuman > 9 ? "9+" : needsHuman}
+                <span className="lg:collapsed:sr-only">{needsHuman > 9 ? "9+" : needsHuman}</span>
               </span>
             )}
           </Link>
@@ -136,13 +137,13 @@ function ConnectionStatus() {
   const status = useRealtimeStatus();
   const info = REALTIME[status];
   return (
-    <div className="px-1" role="status" aria-live="polite">
+    <div className="px-1 lg:collapsed:px-0" role="status" aria-live="polite" title={`${info.label}. ${info.hint}`}>
       <div className="min-w-0">
-        <p className="flex items-center gap-2 truncate text-xs font-medium text-white/80">
+        <p className="flex items-center gap-2 truncate text-xs font-medium text-white/80 lg:collapsed:h-4 lg:collapsed:justify-center">
           <span className={`size-1.5 shrink-0 rounded-full ${info.dot}`} />
-          {info.label}
+          <span className="lg:collapsed:sr-only">{info.label}</span>
         </p>
-        <p className="mt-0.5 truncate pl-3.5 text-xs text-white/40" title={info.hint}>{info.hint}</p>
+        <p className="mt-0.5 truncate pl-3.5 text-xs text-white/40 lg:collapsed:hidden">{info.hint}</p>
       </div>
     </div>
   );
@@ -153,14 +154,15 @@ function SimulatorCard({ onNavigate }: { onNavigate?: () => void }) {
     <Link
       href="/chat"
       onClick={onNavigate}
-      className="group flex items-center gap-2.5 rounded-lg bg-white/[0.92] px-3 py-2.5 text-ink transition-colors hover:bg-white active:scale-[0.99]"
+      title="Simulator pelanggan"
+      className="group flex items-center gap-2.5 rounded-lg bg-white/[0.92] px-3 py-2.5 text-ink transition-colors hover:bg-white active:scale-[0.99] lg:collapsed:size-10 lg:collapsed:justify-center lg:collapsed:p-0"
     >
       <MessageCircle className="size-4 shrink-0" strokeWidth={1.75} />
-      <span className="min-w-0 flex-1">
+      <span className="min-w-0 flex-1 lg:collapsed:sr-only">
         <span className="block text-sm font-medium leading-5">Simulator pelanggan</span>
         <span className="block text-xs text-ink/60">Coba alur chat sebagai pelanggan</span>
       </span>
-      <ChevronRight className="size-4 shrink-0 text-ink/50" />
+      <ChevronRight className="size-4 shrink-0 text-ink/50 lg:collapsed:hidden" />
     </Link>
   );
 }
@@ -226,45 +228,51 @@ export default function AppSidebar() {
       </header>
 
       {/* Desktop sidebar */}
-      <aside className="fixed inset-y-0 left-0 z-40 hidden w-64 flex-col overflow-hidden border-r border-white/10 bg-ink text-white lg:flex">
-        <div className="flex h-16 shrink-0 items-center gap-3 border-b border-white/[0.08] px-4">
-          <Link href="/dashboard" aria-label="SevaAI beranda">
+      <aside className="fixed inset-y-0 left-0 z-40 hidden w-64 flex-col lg:collapsed:w-16 overflow-hidden border-r border-white/10 bg-ink text-white lg:flex">
+        <div className="flex h-16 shrink-0 items-center gap-2 border-b border-white/[0.08] pl-4 pr-3 lg:collapsed:justify-center lg:collapsed:px-0">
+          <Link href="/dashboard" aria-label="SevaAI beranda" className="lg:collapsed:hidden">
             <Logo tone="dark" />
           </Link>
-          <span className="ml-auto text-xs text-white/40">Konsol</span>
+          <span className="ml-auto text-xs text-white/40 lg:collapsed:hidden">Konsol</span>
+          <SidebarToggle />
         </div>
 
         <div className="no-scrollbar min-h-0 flex-1 overflow-y-auto px-3 py-4">
-          <PartnerCard />
+          <div className="lg:collapsed:hidden">
+            <PartnerCard />
+          </div>
 
-          <p className="mb-2 mt-6 px-2.5 text-xs text-white/40">Ruang kerja</p>
+          <p className="mb-2 mt-6 px-2.5 text-xs text-white/40 lg:collapsed:hidden">Ruang kerja</p>
           <NavList pathname={pathname} needsHuman={needsHuman} layoutId="sidebar-active" />
 
-          <div className="mt-6 space-y-0.5">
-            <p className="mb-2 px-2.5 text-xs text-white/40">Pintasan</p>
+          <div className="mt-6 space-y-0.5 lg:collapsed:mt-4 lg:collapsed:border-t lg:collapsed:border-white/[0.08] lg:collapsed:pt-4">
+            <p className="mb-2 px-2.5 text-xs text-white/40 lg:collapsed:hidden">Pintasan</p>
             <Link
               href="/inbox?status=NEEDS_HUMAN"
-              className="flex h-9 items-center gap-2.5 rounded-lg px-2.5 text-sm text-white/60 transition-colors hover:bg-white/[0.04] hover:text-white"
+              title="Antrean butuh CS"
+              className="relative flex h-9 items-center gap-2.5 rounded-lg px-2.5 text-sm lg:collapsed:justify-center lg:collapsed:px-0 text-white/60 transition-colors hover:bg-white/[0.04] hover:text-white"
             >
-              <Headset className="size-4 text-white/45" strokeWidth={1.75} />
-              Antrean butuh CS
+              <Headset className="size-4 shrink-0 text-white/45" strokeWidth={1.75} />
+              <span className="lg:collapsed:sr-only">Antrean butuh CS</span>
               {needsHuman > 0 && (
-                <span className="ml-auto inline-flex items-center gap-1.5 text-xs tabular-nums text-[#ffc98f]">
-                  {needsHuman > 9 ? "9+" : needsHuman}
+                <span className="ml-auto inline-flex items-center gap-1.5 text-xs tabular-nums text-[#ffc98f] lg:collapsed:absolute lg:collapsed:right-2 lg:collapsed:top-2">
+                  <span className="hidden size-1.5 rounded-full bg-[#ffb86b] lg:collapsed:block" />
+                  <span className="lg:collapsed:sr-only">{needsHuman > 9 ? "9+" : needsHuman}</span>
                 </span>
               )}
             </Link>
             <Link
               href="/chat"
-              className="flex h-9 items-center gap-2.5 rounded-lg px-2.5 text-sm text-white/60 transition-colors hover:bg-white/[0.04] hover:text-white"
+              title="Buka simulator"
+              className="flex h-9 items-center gap-2.5 rounded-lg px-2.5 text-sm text-white/60 transition-colors hover:bg-white/[0.04] hover:text-white lg:collapsed:hidden"
             >
-              <MessageCircle className="size-4 text-white/45" strokeWidth={1.75} />
-              Buka simulator
+              <MessageCircle className="size-4 shrink-0 text-white/45" strokeWidth={1.75} />
+              <span className="lg:collapsed:sr-only">Buka simulator</span>
             </Link>
           </div>
         </div>
 
-        <div className="shrink-0 space-y-4 border-t border-white/[0.08] p-3">
+        <div className="shrink-0 space-y-4 border-t border-white/[0.08] p-3 lg:collapsed:flex lg:collapsed:flex-col lg:collapsed:items-center lg:collapsed:px-0">
           <SimulatorCard />
           <ConnectionStatus />
         </div>

@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { Button } from "@heroui/react";
-import { CalendarClock, Check, CheckCircle2, CircleSlash, Clock3, Gauge, Image as ImageIcon, MapPin, Mic, RadioTower, Receipt, Wrench } from "lucide-react";
+import { CalendarClock, Check, CheckCircle2, CircleSlash, Clock3, Gauge, Image as ImageIcon, MapPin, Megaphone, Mic, RadioTower, Receipt, Wrench } from "lucide-react";
 import Pill from "@/components/ui/Pill";
 import { fullDate, INVOICE_STATUS, rupiah, TICKET_CATEGORY, TICKET_PRIORITY, TICKET_STATUS } from "@/lib/format";
 
@@ -32,6 +32,8 @@ type Payload = {
   ticket?: { id: string; category: string; status: string; priority?: string; incidentId?: string | null };
   /** Fase 5 outage templates. */
   template?: string;
+  /** Campaign template category; MARKETING messages carry the "Berhenti promo" button. */
+  category?: string;
   title?: string;
   startedAt?: string;
   estimatedRestoreAt?: string | null;
@@ -80,7 +82,7 @@ const toButton = (b: string | { id: string; label: string }) =>
 export function isRich(message: ChatMessage) {
   const p = payloadOf(message);
   return (
-    (message.type === "BUTTONS" && Array.isArray(p.buttons)) ||
+    ((message.type === "BUTTONS" || message.type === "TEMPLATE") && Array.isArray(p.buttons)) ||
     p.template === "outage_notice" ||
     (message.type === "CARD" && (p.areas || p.packages || p.slots || p.invoice || p.ticket)) ||
     (message.sender === "CUSTOMER" && (message.type === "IMAGE" || message.type === "AUDIO"))
@@ -143,15 +145,20 @@ export default function RichContent({
     );
   }
 
-  if (message.type === "BUTTONS" && Array.isArray(p.buttons)) {
+  if ((message.type === "BUTTONS" || message.type === "TEMPLATE") && Array.isArray(p.buttons)) {
     return (
       <div>
+        {p.category === "MARKETING" && (
+          <p className="mb-1.5 flex items-center gap-1.5 text-xs font-medium text-text-secondary">
+            <Megaphone className="size-3.5" /> Info promo
+          </p>
+        )}
         {p.template === "outage_resolved" && (
           <p className="mb-1.5 flex items-center gap-1.5 text-xs font-medium text-success-fg">
             <CheckCircle2 className="size-3.5" /> Jaringan pulih
           </p>
         )}
-        <p>{message.content}</p>
+        <p className="whitespace-pre-wrap">{message.content}</p>
         <div className="mt-3 flex flex-wrap gap-2">
           {p.buttons.map(toButton).map(({ id, label }) =>
             interactive ? (
