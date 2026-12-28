@@ -1,82 +1,86 @@
 @import "tailwindcss";
 @import "@heroui/styles";
 
-/* Desktop sidebar folded to an icon rail. Set on <html> by AppSidebar (and before paint by the root layout). */
-@custom-variant collapsed (&:where([data-sidebar="collapsed"] *));
-
 /*
- * SevaAI design tokens.
- * HeroUI v3 reads the raw variables below (--accent, --surface, ...), and its
- * own @theme maps them to bg-accent, bg-surface, border-border, etc. We only
- * add the brand tokens HeroUI does not have.
+ * SevaAI design tokens — Crisp Operational SaaS (Light-First).
+ * HeroUI v3 reads raw CSS variables (--accent, --surface, ...), and its
+ * @theme maps them to utility classes (bg-accent, bg-surface, border-border, etc.).
  */
 :root {
-  --accent: #147d70;
+  --accent: #0f766e;
   --accent-foreground: #ffffff;
-  --accent-soft: #e3f3ef;
+  --accent-soft: #e6f4f2;
   --accent-soft-foreground: #0d5a52;
-  --background: #f4f5f5;
-  --foreground: #172426;
-  --muted: #5f6b6d;
+  --background: #f6f8f9;
+  --foreground: #0f2529;
+  --muted: #52676a;
   --surface: #ffffff;
-  --surface-foreground: #172426;
-  --surface-secondary: #f8f9f9;
-  --surface-tertiary: #eff1f1;
-  --border: #e3e7e7;
-  --separator: #eaeded;
-  --focus: #147d70;
-  --link: #147d70;
-  --success: #1f9d6b;
-  --warning: #d97706;
-  --danger: #d92d20;
+  --surface-foreground: #0f2529;
+  --surface-secondary: #f1f5f4;
+  --surface-tertiary: #e8eeed;
+  --border: #dfe6e5;
+  --separator: #e8eeed;
+  --focus: #0f766e;
+  --link: #0f766e;
+  --success: #15803d;
+  --warning: #b45309;
+  --danger: #b91c1c;
   --field-background: #ffffff;
-  --field-border: #dde2e2;
+  --field-border: #d5dfde;
   --field-border-width: 1px;
-  --field-placeholder: #8b9597;
+  --field-placeholder: #788b8d;
   --radius: 0.75rem;
-  --field-radius: 0.75rem;
-  --surface-shadow: 0 1px 2px rgba(20, 30, 32, 0.04);
-  --overlay-shadow: 0 16px 40px -12px rgba(20, 30, 32, 0.22);
+  --field-radius: 0.625rem;
+  --surface-shadow: 0 1px 2px rgba(11, 34, 40, 0.04);
+  --overlay-shadow: 0 18px 40px -12px rgba(11, 34, 40, 0.22);
 }
 
 @theme inline {
-  --color-canvas: #f4f5f5;
-  --color-ink: #092c35;
+  --color-canvas: #f6f8f9;
+  --color-ink: #0b2228;
   --color-mint: #b8f1df;
-  --color-mint-strong: #8fe4cc;
-  --color-text-primary: #172426;
-  --color-text-secondary: #5f6b6d;
+  --color-mint-strong: #6ee7c8;
+  --color-text-primary: #0f2529;
+  --color-text-secondary: #52676a;
   --color-accent-strong: #0d5a52;
-  --color-accent-soft: #e3f3ef;
+  --color-accent-soft: #e6f4f2;
   --color-success-fg: #067647;
   --color-success-bg: #e7f6ee;
   --color-warning-fg: #b54708;
   --color-warning-bg: #fef0e6;
   --color-danger-fg: #b42318;
   --color-danger-bg: #fef3f2;
-  --color-chat-customer: #12383c;
-  --color-stage-acquire-fg: #147d70;
-  --color-stage-acquire-bg: #e3f3ef;
-  --color-stage-serve-fg: #4b585a;
-  --color-stage-serve-bg: #eff1f1;
-  --color-stage-retain-fg: #4b585a;
-  --color-stage-retain-bg: #eff1f1;
-  --color-sender-bot-fg: #4b585a;
-  --color-sender-bot-bg: #eff1f1;
+  --color-chat-customer: #0b2228;
+  --color-stage-acquire-fg: #0f766e;
+  --color-stage-acquire-bg: #e6f4f2;
+  --color-stage-serve-fg: #1d4ed8;
+  --color-stage-serve-bg: #eff6ff;
+  --color-stage-retain-fg: #7e22ce;
+  --color-stage-retain-bg: #faf5ff;
+  --color-sender-bot-fg: #475467;
+  --color-sender-bot-bg: #f1f5f4;
   --font-heading: var(--font-space-grotesk), ui-sans-serif, system-ui, sans-serif;
   --font-body: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
   --radius-control: 10px;
-  --radius-card: 16px;
-  --radius-bubble: 18px;
-  --shadow-soft: 0 1px 2px rgba(20, 30, 32, 0.04);
-  --shadow-lift: 0 1px 2px rgba(20, 30, 32, 0.05), 0 4px 12px -4px rgba(20, 30, 32, 0.08);
+  --radius-card: 14px;
+  --radius-bubble: 16px;
+  --shadow-soft: 0 1px 2px rgba(11, 34, 40, 0.04);
+  --shadow-lift: 0 4px 14px -4px rgba(11, 34, 40, 0.1), 0 1px 2px rgba(11, 34, 40, 0.04);
   --animate-shimmer: shimmer 2.2s linear infinite;
-  /* One easing curve for the whole app. */
-  --ease-out-soft: cubic-bezier(0.22, 1, 0.36, 1);
+  --animate-float: float 6s ease-in-out infinite;
+  --animate-pulse-ring: pulse-ring 1.8s cubic-bezier(0.2, 0.6, 0.4, 1) infinite;
 
   @keyframes shimmer {
     from { background-position: 200% 0; }
     to { background-position: -200% 0; }
+  }
+  @keyframes float {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-6px); }
+  }
+  @keyframes pulse-ring {
+    0% { box-shadow: 0 0 0 0 color-mix(in oklab, currentColor 45%, transparent); }
+    100% { box-shadow: 0 0 0 8px transparent; }
   }
 }
 
@@ -95,14 +99,32 @@ body {
 }
 
 ::selection {
-  background: #cfe9e3;
-  color: #092c35;
+  background: #b8e9db;
+  color: #0b2228;
+}
+
+@utility glass {
+  background-color: color-mix(in oklab, white 88%, transparent);
+  backdrop-filter: saturate(140%) blur(10px);
+  -webkit-backdrop-filter: saturate(140%) blur(10px);
+}
+
+@utility text-gradient {
+  background-image: linear-gradient(120deg, #0b2228 0%, #0f766e 60%, #14b8a6 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
 }
 
 @utility shimmer-bg {
-  background-image: linear-gradient(90deg, #eff1f1 0%, #f8f9f9 40%, #eff1f1 80%);
+  background-image: linear-gradient(90deg, #e8eeed 0%, #f6f8f9 45%, #e8eeed 90%);
   background-size: 200% 100%;
   animation: var(--animate-shimmer);
+}
+
+@utility dot-grid {
+  background-image: radial-gradient(rgba(15, 118, 110, 0.1) 1px, transparent 1px);
+  background-size: 16px 16px;
 }
 
 @utility no-scrollbar {
@@ -123,24 +145,13 @@ body {
   }
 }
 
-/* Fase 7: every interactive element gets a visible keyboard focus ring. Low specificity (:where), so
-   components with their own focus-visible ring (Tailwind ring utilities, HeroUI) keep theirs. */
+/* Accessible keyboard focus ring with low specificity so component-level rings remain intact. */
 @layer base {
   :where(a, button, summary, [role="button"], [tabindex]:not([tabindex="-1"])):focus-visible {
     outline: 2px solid var(--focus);
     outline-offset: 2px;
   }
-  /* On the dark sidebar the brand teal is too dark to see; use mint. */
   :where(.bg-ink) :where(a, button, summary, [role="button"]):focus-visible {
-    outline-color: #8fe4cc;
+    outline-color: #6ee7c8;
   }
-}
-
-/* HeroUI defaults: 32px cards and pill buttons. Bring them onto the app's
-   radius scale (cards 16, controls 10) so nested radii line up. */
-.card {
-  border-radius: var(--radius-card);
-}
-.button {
-  border-radius: var(--radius-control);
 }

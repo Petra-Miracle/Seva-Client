@@ -80,7 +80,7 @@ export default function ConfirmDialog({
             animate={{ y: 0, scale: 1 }}
             exit={{ y: 16, scale: 0.98 }}
             transition={{ type: "spring", stiffness: 420, damping: 34 }}
-            className="relative w-full max-w-md rounded-3xl border border-border bg-surface p-5 shadow-2xl sm:p-6"
+            className="relative w-full max-w-md rounded-2xl border border-border bg-surface p-5 shadow-[var(--overlay-shadow)] sm:p-6"
           >
             <h2 id={titleId} className="font-heading text-lg font-semibold text-text-primary">{title}</h2>
             <div id={descId} className="mt-2 text-sm leading-6 text-text-secondary">{description}</div>
