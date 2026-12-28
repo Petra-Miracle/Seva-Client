@@ -1,9 +1,9 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { AnimatePresence, motion } from "framer-motion";
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { Button } from "@heroui/react";
 import {
   ArrowRight,
@@ -20,6 +20,7 @@ import {
 import { Logo, LogoMark } from "@/components/layout/Logo";
 
 const ease = [0.22, 1, 0.36, 1] as const;
+const INTRO_SEEN_KEY = "seva:introSeen";
 
 /** Duration per act (ms) and total auto-redirect countdown. */
 const ACT_DURATION = 2600;
@@ -50,11 +51,11 @@ const ACTS = [
 const TOTAL_MS = ACT_DURATION * ACTS.length;
 const TYPED_QUERY = "Halo, internet rumah saya mati & lampu LOS merah.";
 
-function TypewriterText({ text, active }: { text: string; active: boolean }) {
+function TypewriterText({ text, active, reduced }: { text: string; active: boolean; reduced: boolean }) {
   const [count, setCount] = useState(0);
 
   useEffect(() => {
-    if (!active) return;
+    if (!active || reduced) return;
     const id = window.setInterval(() => {
       setCount((c) => {
         if (c >= text.length) {
@@ -65,12 +66,15 @@ function TypewriterText({ text, active }: { text: string; active: boolean }) {
       });
     }, 34);
     return () => window.clearInterval(id);
-  }, [active, text]);
+  }, [active, text, reduced]);
+
+  const shown = !active || reduced ? text : text.slice(0, count);
+  const typing = active && !reduced && count < text.length;
 
   return (
     <span>
-      {active ? text.slice(0, count) : text}
-      {active && count < text.length && (
+      {shown}
+      {typing && (
         <motion.span
           animate={{ opacity: [1, 0, 1] }}
           transition={{ duration: 0.7, repeat: Infinity }}
@@ -82,7 +86,18 @@ function TypewriterText({ text, active }: { text: string; active: boolean }) {
 }
 
 /** Custom illustrated 3-act SVG + UI storytelling stage. */
-function StoryStage({ act }: { act: number }) {
+function StoryStage({
+  act,
+  reduced,
+  elapsed,
+  onJumpAct,
+}: {
+  act: number;
+  reduced: boolean;
+  elapsed: number;
+  onJumpAct: (index: number) => void;
+}) {
+  const rep = reduced ? 0 : Infinity;
   return (
     <div className="relative mx-auto w-full max-w-[560px]">
       <div className="relative overflow-hidden rounded-2xl border border-white/10 bg-[#0f2b31] p-5 shadow-[0_24px_60px_-28px_rgb(0_0_0/0.55)] sm:p-6">
@@ -135,7 +150,7 @@ function StoryStage({ act }: { act: number }) {
                   <g>
                     <motion.g
                       animate={{ y: [0, -2, 0] }}
-                      transition={{ duration: 2.6, repeat: Infinity, ease: "easeInOut" }}
+                      transition={{ duration: 2.6, repeat: rep, ease: "easeInOut" }}
                     >
                       <circle cx="96" cy="58" r="21" fill="#e2f3ef" />
                       <path d="M74 56c0-14 10-24 22-24 13 0 22 9 22 22-5-5-11-7-19-7-10 0-18 3-25 9z" fill="#147d70" />
@@ -176,7 +191,7 @@ function StoryStage({ act }: { act: number }) {
                       stroke="#f87171"
                       strokeWidth="2"
                       animate={{ r: [4, 13], opacity: [0.9, 0] }}
-                      transition={{ duration: 1.1, repeat: Infinity }}
+                      transition={{ duration: 1.1, repeat: rep }}
                     />
                     <motion.circle
                       cx="302"
@@ -184,7 +199,7 @@ function StoryStage({ act }: { act: number }) {
                       r="3.8"
                       fill="#f87171"
                       animate={{ opacity: [1, 0.25, 1] }}
-                      transition={{ duration: 0.7, repeat: Infinity }}
+                      transition={{ duration: 0.7, repeat: rep }}
                     />
                     {/* Broken signal arcs */}
                     <motion.path
@@ -195,7 +210,7 @@ function StoryStage({ act }: { act: number }) {
                       strokeLinecap="round"
                       strokeDasharray="4 4"
                       animate={{ opacity: [0.3, 1, 0.3] }}
-                      transition={{ duration: 1.1, repeat: Infinity }}
+                      transition={{ duration: 1.1, repeat: rep }}
                     />
                   </g>
                 </svg>
@@ -225,7 +240,7 @@ function StoryStage({ act }: { act: number }) {
 
                 {/* Animated typing bubble */}
                 <div className="ml-auto max-w-[90%] rounded-2xl rounded-tr-sm bg-mint px-4 py-3 text-sm font-medium leading-6 text-ink shadow-lg">
-                  <TypewriterText key="typer" text={TYPED_QUERY} active={act === 1} />
+                  <TypewriterText key="typer" text={TYPED_QUERY} active={act === 1} reduced={reduced} />
                 </div>
 
                 {/* Signal pulse flying from customer message to SevaAI */}
@@ -236,7 +251,7 @@ function StoryStage({ act }: { act: number }) {
                   <div className="relative mx-3 h-px flex-1 bg-white/15">
                     <motion.span
                       animate={{ left: ["0%", "96%"], opacity: [0, 1, 0] }}
-                      transition={{ duration: 1.05, repeat: Infinity, ease: "easeInOut" }}
+                      transition={{ duration: 1.05, repeat: rep, ease: "easeInOut" }}
                       className="absolute -top-1 size-2 rounded-full bg-mint-strong"
                     />
                   </div>
@@ -255,7 +270,7 @@ function StoryStage({ act }: { act: number }) {
                         key={i}
                         className="size-1 rounded-full bg-mint-strong"
                         animate={{ y: [0, -3, 0], opacity: [0.4, 1, 0.4] }}
-                        transition={{ duration: 0.75, repeat: Infinity, delay: i * 0.14 }}
+                        transition={{ duration: 0.75, repeat: rep, delay: i * 0.14 }}
                       />
                     ))}
                   </span>
@@ -328,19 +343,21 @@ function StoryStage({ act }: { act: number }) {
           {ACTS.map((item) => {
             const active = act === item.id;
             const passed = act > item.id;
+            const actElapsed = elapsed - item.id * ACT_DURATION;
+            const fillPct = passed ? 100 : active ? Math.min(100, Math.max(0, (actElapsed / ACT_DURATION) * 100)) : 0;
             return (
               <button
                 key={item.id}
                 type="button"
-                onClick={() => {}}
-                aria-label={item.label}
-                className="pointer-events-none text-left"
+                onClick={() => onJumpAct(item.id)}
+                aria-label={`Ke babak: ${item.label}`}
+                aria-current={active ? "step" : undefined}
+                className="rounded-sm text-left transition-opacity hover:opacity-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-mint-strong/70"
               >
                 <div className="h-1 overflow-hidden rounded-full bg-white/15">
                   <div
-                    className={`h-full rounded-full transition-all duration-300 ${
-                      passed ? "w-full bg-mint-strong" : active ? "w-2/3 bg-mint" : "w-0"
-                    }`}
+                    className="h-full rounded-full bg-mint-strong transition-[width] duration-200"
+                    style={{ width: `${fillPct}%` }}
                   />
                 </div>
                 <p className={`mt-1.5 truncate text-[11px] font-medium ${active ? "text-white" : "text-white/55"}`}>
@@ -357,38 +374,74 @@ function StoryStage({ act }: { act: number }) {
 
 export default function OpeningPage() {
   const router = useRouter();
+  const reducedMotion = useReducedMotion() ?? false;
   const [elapsed, setElapsed] = useState(0);
-  const [paused, setPaused] = useState(false);
+  const [paused, setPaused] = useState(() => {
+    if (typeof window === "undefined") return false;
+    try {
+      return window.localStorage.getItem(INTRO_SEEN_KEY) === "1";
+    } catch {
+      return false;
+    }
+  });
+  const lastTick = useRef<number | null>(null);
 
+  // Reduced motion disables auto-advance; manual jump still works.
+  const effectivePaused = paused || reducedMotion;
   const act = Math.min(ACTS.length - 1, Math.floor(elapsed / ACT_DURATION));
   const progressPct = Math.min(100, (elapsed / TOTAL_MS) * 100);
 
+  const markSeen = useCallback(() => {
+    try {
+      window.localStorage.setItem(INTRO_SEEN_KEY, "1");
+    } catch {
+      /* ignore */
+    }
+  }, []);
+
   const goChat = useCallback(() => {
+    markSeen();
     router.push("/chat");
-  }, [router]);
+  }, [router, markSeen]);
 
   useEffect(() => {
-    if (paused) return;
-    const step = 60;
+    if (effectivePaused) {
+      lastTick.current = null;
+      return;
+    }
+    lastTick.current = Date.now();
     const id = window.setInterval(() => {
+      const now = Date.now();
+      const delta = now - (lastTick.current ?? now);
+      lastTick.current = now;
       setElapsed((prev) => {
-        const next = prev + step;
+        const next = prev + delta;
         if (next >= TOTAL_MS) {
           window.clearInterval(id);
           return TOTAL_MS;
         }
         return next;
       });
-    }, step);
+    }, 60);
     return () => window.clearInterval(id);
-  }, [paused]);
+  }, [effectivePaused]);
 
   useEffect(() => {
-    if (elapsed >= TOTAL_MS && !paused) {
+    if (elapsed >= TOTAL_MS && !effectivePaused) {
+      markSeen();
       const redirectTimer = window.setTimeout(() => router.push("/chat"), 220);
       return () => window.clearTimeout(redirectTimer);
     }
-  }, [elapsed, paused, router]);
+  }, [elapsed, effectivePaused, router, markSeen]);
+
+  // Pause when the tab is hidden so elapsed time doesn't jump on return.
+  useEffect(() => {
+    const onVisibility = () => {
+      if (document.visibilityState === "hidden") setPaused(true);
+    };
+    document.addEventListener("visibilitychange", onVisibility);
+    return () => document.removeEventListener("visibilitychange", onVisibility);
+  }, []);
 
   const jumpToAct = (index: number) => {
     setElapsed(index * ACT_DURATION);
@@ -401,18 +454,23 @@ export default function OpeningPage() {
       <header className="relative z-10 flex h-16 shrink-0 items-center justify-between px-5 sm:px-8 lg:px-12">
         <Logo tone="dark" />
         <div className="flex items-center gap-2">
-          <button
-            type="button"
-            onClick={() => setPaused((p) => !p)}
-            aria-label={paused ? "Lanjutkan animasi" : "Jeda animasi"}
-            className="inline-flex h-8 items-center gap-1.5 rounded-full border border-white/15 bg-white/[0.06] px-3 text-xs font-medium text-white/85 transition-colors hover:bg-white/[0.12] hover:text-white"
-          >
-            {paused ? <Play className="size-3.5 fill-current" /> : <Pause className="size-3.5" />}
-            <span className="hidden sm:inline">{paused ? "Putar" : "Jeda"}</span>
-          </button>
+          {!reducedMotion && (
+            <button
+              type="button"
+              onClick={() => setPaused((p) => !p)}
+              aria-label={effectivePaused ? "Lanjutkan animasi" : "Jeda animasi"}
+              className="inline-flex h-8 items-center gap-1.5 rounded-full border border-white/15 bg-white/[0.06] px-3 text-xs font-medium text-white/85 transition-colors hover:bg-white/[0.12] hover:text-white"
+            >
+              {effectivePaused ? <Play className="size-3.5 fill-current" /> : <Pause className="size-3.5" />}
+              <span className="hidden sm:inline">{effectivePaused ? "Putar" : "Jeda"}</span>
+            </button>
+          )}
           <Link
             href="/dashboard"
-            onClick={() => setPaused(true)}
+            onClick={() => {
+              markSeen();
+              setPaused(true);
+            }}
             className="inline-flex h-8 items-center gap-1.5 rounded-full border border-white/15 bg-white/[0.06] px-3 text-xs font-medium text-white/85 transition-colors hover:border-mint-strong/40 hover:bg-white/[0.12] hover:text-white"
           >
             <LayoutDashboard className="size-3.5 text-mint-strong" />
@@ -443,7 +501,9 @@ export default function OpeningPage() {
                 </button>
               ))}
               <span className="ml-2 text-xs text-white/62">
-                {paused ? "Dijeda" : `Otomatis masuk chat dalam ${Math.max(1, Math.ceil((TOTAL_MS - elapsed) / 1000))} dtk`}
+                {effectivePaused
+                  ? "Dijeda"
+                  : `Otomatis masuk chat dalam ${Math.max(1, Math.ceil((TOTAL_MS - elapsed) / 1000))} dtk`}
               </span>
             </div>
 
@@ -483,7 +543,7 @@ export default function OpeningPage() {
           </div>
 
           {/* Right: Illustrated 3-act interactive story stage */}
-          <StoryStage act={act} />
+          <StoryStage act={act} reduced={reducedMotion} elapsed={elapsed} onJumpAct={jumpToAct} />
         </div>
       </main>
 
