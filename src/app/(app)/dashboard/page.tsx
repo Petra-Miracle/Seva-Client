@@ -23,7 +23,7 @@ import {
 import { usePartner } from "@/hooks/usePartner";
 import { useInterval } from "@/hooks/useInterval";
 import { api, errorMessage, isAbort } from "@/lib/api";
-import { clock, numberFormat, partnerLabel, shortDate } from "@/lib/format";
+import { clock, CONVERSATION_SOURCE, numberFormat, partnerLabel, shortDate } from "@/lib/format";
 import PageHeader from "@/components/ui/PageHeader";
 import Pill from "@/components/ui/Pill";
 import { AnimatedNumber, SegmentedControl, SpotlightCard, Stagger, StaggerItem } from "@/components/ui/motion";
@@ -64,6 +64,26 @@ type DashboardMetrics = {
   };
   retain: { recipients: number; converted?: number; conversionRate: number };
   daily?: DailyPoint[];
+  /** Progress 3 Fase 8: proposal KPIs per stage. */
+  kpis?: ProposalKpis;
+};
+
+type Median = { count: number; medianMs: number | null };
+type ProposalKpis = {
+  calm: { unplannedIncidents: number; unplannedNotified: number; firstNoticeMedianMin: number | null; plannedIncidents: number; plannedPreNoticed: number };
+  efficiency: {
+    fcr: { eligible: number; resolved: number; percent: number | null };
+    visits: { total: number; finished: number; onTime: number; late: number; onTimePercent: number | null; avgDelayCount: number | null };
+    responseMs: { bot: Median; ai: Median; agent: Median };
+  };
+  quality: { closedTickets: number; verified: number; autoClosed: number; unconfirmed: number; verifiedPercent: number | null; reopenedAfterVisit: number; stillDownAfterOutage: number };
+  growth: {
+    sources: { source: string; count: number }[];
+    activation: { started: number; done: number; percent: number | null };
+    promoConsent: { activated: number; optedIn: number; percent: number | null };
+    optOut: { count: number; base: number; percent: number | null };
+  };
+  cost: { aiShareTarget: number; categories: { utility: number; marketing: number; service: number; ai: number } };
 };
 
 type Period = "7" | "30" | "90";
@@ -221,6 +241,50 @@ function ChartPlaceholder({ loading, text }: { loading: boolean; text: string })
   );
 }
 
+/** "1,3 dtk" / "850 md" for response-time medians. */
+function seconds(ms: number | null) {
+  if (ms == null) return "—";
+  return ms < 1000 ? `${ms} md` : `${(ms / 1000).toLocaleString("id-ID", { maximumFractionDigits: 1 })} dtk`;
+}
+
+const pctOf = (a: number, b: number) => (b ? Math.round((a / b) * 100) : null);
+
+function StageCard({ stage, title, description, children }: { stage: string; title: string; description: string; children: React.ReactNode }) {
+  return (
+    <Card className="h-full min-w-0 rounded-[14px] border border-border bg-surface shadow-soft">
+      <div className="flex h-full flex-col p-5">
+        <p className="text-xs text-text-secondary">{stage}</p>
+        <h3 className="mt-1 font-heading text-[15px] font-medium text-text-primary">{title}</h3>
+        <p className="mt-0.5 text-xs text-text-secondary">{description}</p>
+        <div className="mt-4 flex flex-1 flex-col border-t border-border pt-4">{children}</div>
+      </div>
+    </Card>
+  );
+}
+
+/** One stacked bar for a share, with a legend under it. */
+function ShareBar({ parts, label }: { parts: { label: string; value: number; color: string }[]; label: string }) {
+  const total = parts.reduce((sum, p) => sum + p.value, 0);
+  return (
+    <div>
+      <div className="flex h-2 overflow-hidden rounded-full bg-surface-secondary" role="img" aria-label={label}>
+        {total > 0 && parts.map((p) => (p.value ? <span key={p.label} style={{ width: `${(p.value / total) * 100}%`, background: p.color }} className="h-full first:rounded-l-full last:rounded-r-full" /> : null))}
+      </div>
+      <ul className="mt-2.5 space-y-1.5 text-xs">
+        {parts.map((p) => (
+          <li key={p.label} className="flex items-center justify-between gap-3">
+            <span className="flex items-center gap-1.5 text-text-secondary">
+              <i className="size-2 rounded-[2px]" style={{ background: p.color }} />
+              {p.label}
+            </span>
+            <span className="tabular-nums text-text-primary">{numberFormat.format(p.value)}</span>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
 export default function DashboardPage() {
   const { partnerId, partners, loading: partnersLoading, error: partnerError, reload: reloadPartners } = usePartner();
   const [period, setPeriod] = useState<Period>("30");
@@ -269,6 +333,8 @@ export default function DashboardPage() {
   const sentiment = data?.serve.sentiment;
   const csat = data?.serve.satisfaction;
   const pro = data?.proactive;
+  const k = data?.kpis;
+  const sources = useMemo(() => k?.growth.sources ?? [], [k]);
 
   const dailyData = useMemo(
     () => ({
@@ -366,6 +432,36 @@ export default function DashboardPage() {
     cutout: "84%",
     animation: { animateRotate: true, duration: 850, easing: "easeOutQuart" },
     plugins: { legend: { display: false }, tooltip: { ...tooltip, callbacks: { label: (item) => ` ${item.label}: ${item.parsed}%` } } },
+  };
+
+  const sourceData = useMemo(
+    () => ({
+      labels: sources.map((s) => CONVERSATION_SOURCE[s.source] ?? s.source),
+      datasets: [
+        {
+          data: sources.map((s) => s.count),
+          // Entry points carry the accent; "Langsung" (no link) stays neutral.
+          backgroundColor: sources.map((s) => (s.source === "DIRECT" ? C.bot : C.accent)),
+          hoverBackgroundColor: sources.map((s) => (s.source === "DIRECT" ? "#aebbbc" : "#0d5a52")),
+          borderRadius: 4,
+          borderSkipped: false as const,
+          barThickness: 12,
+        },
+      ],
+    }),
+    [sources],
+  );
+
+  const sourceOptions: ChartOptions<"bar"> = {
+    responsive: true,
+    maintainAspectRatio: false,
+    indexAxis: "y",
+    animation: { duration: 600, easing: "easeOutQuart" },
+    plugins: { legend: { display: false }, tooltip: { ...tooltip, callbacks: { label: (item) => ` ${numberFormat.format(Number(item.parsed.x))} percakapan` } } },
+    scales: {
+      x: { beginAtZero: true, grid: { color: C.grid }, border: { display: false }, ticks: { color: C.tick, precision: 0, font: { size: 11 } } },
+      y: { grid: { display: false }, border: { display: false }, ticks: { color: "#3b5255", font: { family: "Inter", weight: 500, size: 12 } } },
+    },
   };
 
   const periodLabel = `${period} hari terakhir`;
@@ -568,6 +664,177 @@ export default function DashboardPage() {
               <MessagesSquare className="size-3.5 shrink-0" />
               {data ? `${numberFormat.format(replies)} balasan dari ${numberFormat.format(data.serve.totalMessages ?? 0)} pesan` : "Menunggu data"}
             </p>
+          </div>
+        </Card>
+      </section>
+
+
+      {/* Progress 3 Fase 8: proposal KPIs, one card per zero-anxiety stage */}
+      <Stagger className="grid grid-cols-1 gap-4 lg:grid-cols-3">
+        <StaggerItem>
+          <StageCard stage="Tahap 0 · Ketenangan" title="Kabari lebih dulu" description={`Gangguan dan maintenance dalam ${periodLabel}`}>
+            <div className="grid gap-x-6 gap-y-5 sm:grid-cols-2 lg:grid-cols-1">
+              <StatBlock
+                label="Dikabari sebelum melapor"
+                value={pro ? pctOf(pro.notifiedBeforeReport, pro.notified) : null}
+                suffix="%"
+                detail={pro?.notified ? `${numberFormat.format(pro.notifiedBeforeReport)} dari ${numberFormat.format(pro.notified)} pelanggan terdampak` : "Belum ada pemberitahuan"}
+                extra={<InfoTip id="kpi-proactive" text="Pelanggan terdampak gangguan mendadak atau maintenance yang menerima kabar pertama sebelum mereka sendiri melapor. Dihitung sekali per insiden per pelanggan." />}
+              />
+              <StatBlock
+                label="Sampai kabar pertama"
+                value={k?.calm.firstNoticeMedianMin ?? null}
+                suffix=" mnt"
+                detail={k?.calm.unplannedNotified ? `Median dari ${k.calm.unplannedNotified} gangguan mendadak` : "Belum ada gangguan mendadak yang dikabari"}
+                extra={<InfoTip id="kpi-first-notice" text="Median selisih waktu mulai gangguan mendadak dengan kabar pertama yang terkirim ke pelanggan. Maintenance terjadwal tidak dihitung karena dikabari sebelum mulai." />}
+              />
+            </div>
+            <p className="mt-auto pt-4 text-xs text-text-secondary">
+              Maintenance dikabari H-1:{" "}
+              <span className="tabular-nums text-text-primary">{k ? `${k.calm.plannedPreNoticed} dari ${k.calm.plannedIncidents}` : "—"}</span>
+            </p>
+          </StageCard>
+        </StaggerItem>
+
+        <StaggerItem>
+          <StageCard stage="Tahap 1–2 · Efisiensi" title="Diagnosis dan teknisi" description="Selesai di kontak pertama, kunjungan, dan waktu balas">
+            <div className="grid gap-x-6 gap-y-5 sm:grid-cols-2 lg:grid-cols-1">
+              <StatBlock
+                label={<>Selesai di kontak pertama <span className="text-text-secondary/80">(perkiraan)</span></>}
+                value={k?.efficiency.fcr.percent ?? null}
+                suffix="%"
+                detail={k?.efficiency.fcr.eligible ? `${numberFormat.format(k.efficiency.fcr.resolved)} dari ${numberFormat.format(k.efficiency.fcr.eligible)} percakapan` : "Belum ada percakapan"}
+                extra={<InfoTip id="kpi-fcr" text="Perkiraan: percakapan berisi pesan pelanggan yang tidak diserahkan ke CS, tiketnya tidak dibuka ulang setelah kunjungan, dan pelanggan tidak memulai percakapan baru dalam 7 hari. Simulator membuat sesi baru tiap dibuka, jadi angka demo cenderung rendah." />}
+              />
+              <StatBlock
+                label="Kunjungan tepat waktu"
+                value={k?.efficiency.visits.onTimePercent ?? null}
+                suffix="%"
+                detail={k?.efficiency.visits.finished ? `${k.efficiency.visits.onTime} tepat · ${k.efficiency.visits.late} terlambat · rata-rata ${String(k.efficiency.visits.avgDelayCount ?? 0).replace(".", ",")}× tunda` : "Belum ada kunjungan yang sampai"}
+                extra={<InfoTip id="kpi-visits" text="Kunjungan berstatus Tiba atau Selesai. Tepat waktu = tidak pernah berstatus Terlambat. Rata-rata tunda dihitung dari semua kunjungan yang tidak dibatalkan." />}
+              />
+            </div>
+            <div className="mt-auto pt-4">
+              <p className="mb-2 flex items-center gap-1.5 text-xs text-text-secondary">
+                Median waktu balas
+                <InfoTip id="kpi-response" text="Selisih waktu pesan pelanggan dengan balasan pertama. Target: bot di bawah 1 detik, AI di bawah 5 detik." />
+              </p>
+              <dl className="grid grid-cols-3 divide-x divide-border text-xs">
+                {[
+                  ["Bot", k?.efficiency.responseMs.bot],
+                  ["AI", k?.efficiency.responseMs.ai],
+                  ["CS", k?.efficiency.responseMs.agent],
+                ].map(([label, m]) => {
+                  const median = m as Median | undefined;
+                  return (
+                    <div key={label as string} className="px-3 first:pl-0 last:pr-0">
+                      <dt className="text-text-secondary">{label as string}</dt>
+                      <dd className="mt-1 font-heading text-base font-medium tabular-nums text-text-primary">{seconds(median?.medianMs ?? null)}</dd>
+                      <dd className="text-[11px] tabular-nums text-text-secondary">{median ? `${numberFormat.format(median.count)} balasan` : "—"}</dd>
+                    </div>
+                  );
+                })}
+              </dl>
+            </div>
+          </StageCard>
+        </StaggerItem>
+
+        <StaggerItem>
+          <StageCard stage="Tahap 3 · Kualitas" title="Penyelesaian terverifikasi" description={`Tiket yang ditutup dalam ${periodLabel}`}>
+            <StatBlock
+              label="Dikonfirmasi pelanggan"
+              value={k?.quality.verifiedPercent ?? null}
+              suffix="%"
+              detail={k?.quality.closedTickets ? `${k.quality.verified} dari ${k.quality.closedTickets} tiket dijawab "Sudah normal" atau "Sudah lancar"` : "Belum ada tiket yang ditutup"}
+              extra={<InfoTip id="kpi-verified" text='Tiket selesai yang pelanggannya menjawab "Sudah normal" setelah kunjungan teknisi atau "Sudah lancar" setelah gangguan area. Ditutup otomatis (tanpa jawaban 24 jam) dihitung terpisah.' />}
+            />
+            <div className="mt-4">
+              <ShareBar
+                label="Cara tiket ditutup"
+                parts={[
+                  { label: "Dikonfirmasi pelanggan", value: k?.quality.verified ?? 0, color: C.accent },
+                  { label: "Ditutup otomatis (24 jam)", value: k?.quality.autoClosed ?? 0, color: C.muted },
+                  { label: "Ditutup tanpa konfirmasi", value: k?.quality.unconfirmed ?? 0, color: C.bot },
+                ]}
+              />
+            </div>
+            <p className="mt-auto pt-4 text-xs text-text-secondary">
+              Dibuka ulang karena belum normal: <span className="tabular-nums text-text-primary">{k ? k.quality.reopenedAfterVisit : "—"}</span> · Masih bermasalah setelah gangguan:{" "}
+              <span className="tabular-nums text-text-primary">{k ? k.quality.stillDownAfterOutage : "—"}</span>
+            </p>
+          </StageCard>
+        </StaggerItem>
+      </Stagger>
+
+      <section className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)]">
+        <Card className="min-w-0 rounded-[14px] border border-border bg-surface shadow-soft">
+          <div className="p-5">
+            <p className="text-xs text-text-secondary">Campaign & go-to-market</p>
+            <h3 className="mt-1 font-heading text-[15px] font-medium text-text-primary">Pintu masuk dan persetujuan</h3>
+            <p className="mt-0.5 text-xs text-text-secondary">Percakapan berisi pesan pelanggan per pintu masuk dalam {periodLabel}</p>
+            <div className="mt-4 grid gap-6 border-t border-border pt-4 md:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
+              <div className="relative h-[200px]">
+                {sources.length ? (
+                  <Bar data={sourceData} options={sourceOptions} aria-label="Grafik percakapan per pintu masuk" role="img" />
+                ) : (
+                  <ChartPlaceholder loading={loading} text="Belum ada percakapan pada periode ini." />
+                )}
+              </div>
+              <div className="grid content-start gap-5">
+                <StatBlock
+                  label="Aktivasi selesai"
+                  value={k?.growth.activation.percent ?? null}
+                  suffix="%"
+                  detail={k?.growth.activation.started ? `${k.growth.activation.done} dari ${k.growth.activation.started} pelanggan yang memulai` : "Belum ada aktivasi"}
+                />
+                <StatBlock
+                  label="Setuju info promo"
+                  value={k?.growth.promoConsent.percent ?? null}
+                  suffix="%"
+                  detail={k?.growth.promoConsent.activated ? `${k.growth.promoConsent.optedIn} dari ${k.growth.promoConsent.activated} yang menyelesaikan aktivasi` : "Belum ada aktivasi selesai"}
+                />
+                <StatBlock
+                  label="Berhenti promo"
+                  value={k?.growth.optOut.percent ?? null}
+                  suffix="%"
+                  detail={k?.growth.optOut.base ? `${k.growth.optOut.count} dari ${k.growth.optOut.base} penerima promo` : "Belum ada penerima promo"}
+                  extra={<InfoTip id="kpi-optout" text="Pelanggan yang menekan Berhenti promo atau mengetik STOP dalam periode, dibanding penerima promo (yang masih setuju ditambah yang berhenti dalam periode)." />}
+                />
+              </div>
+            </div>
+          </div>
+        </Card>
+
+        <Card className="min-w-0 rounded-[14px] border border-border bg-surface shadow-soft">
+          <div className="flex h-full flex-col p-5">
+            <p className="text-xs text-text-secondary">Biaya</p>
+            <h3 className="mt-1 font-heading text-[15px] font-medium text-text-primary">Porsi AI dan kategori pesan</h3>
+            <p className="mt-0.5 text-xs text-text-secondary">Pesan keluar dalam {periodLabel}</p>
+            <div className="mt-4 border-t border-border pt-4">
+              <div className="flex items-baseline justify-between gap-3">
+                <p className="text-xs text-text-secondary">Balasan memakai AI</p>
+                <p className={`text-xs ${aiPercent < (k?.cost.aiShareTarget ?? 40) ? "text-success-fg" : "text-warning-fg"}`}>Target di bawah {k?.cost.aiShareTarget ?? 40}%</p>
+              </div>
+              <p className="mt-1.5 font-heading text-2xl font-medium leading-none tabular-nums text-text-primary">
+                <AnimatedNumber value={data ? aiPercent : null} suffix="%" />
+              </p>
+              <div className="relative mt-3 h-2 rounded-full bg-surface-secondary" role="img" aria-label={`Porsi AI ${aiPercent}% dengan garis target ${k?.cost.aiShareTarget ?? 40}%`}>
+                <span className="absolute inset-y-0 left-0 rounded-full bg-accent" style={{ width: `${aiPercent}%` }} />
+                <span className="absolute -inset-y-1 w-0.5 rounded-full bg-ink" style={{ left: `${k?.cost.aiShareTarget ?? 40}%` }} aria-hidden />
+              </div>
+            </div>
+            <div className="mt-5">
+              <ShareBar
+                label="Pesan per kategori"
+                parts={[
+                  { label: "Layanan (bot dan CS)", value: k?.cost.categories.service ?? 0, color: C.bot },
+                  { label: "Template utility", value: k?.cost.categories.utility ?? 0, color: C.muted },
+                  { label: "Template marketing", value: k?.cost.categories.marketing ?? 0, color: C.agent },
+                  { label: "AI", value: k?.cost.categories.ai ?? 0, color: C.accent },
+                ]}
+              />
+            </div>
+            <p className="mt-auto pt-4 text-[11px] leading-4 text-text-secondary">Tarif per kategori mengikuti ketentuan Meta untuk WhatsApp Business. Dashboard hanya menghitung jumlah pesan, bukan biaya.</p>
           </div>
         </Card>
       </section>
