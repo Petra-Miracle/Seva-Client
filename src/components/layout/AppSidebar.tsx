@@ -256,23 +256,22 @@ export default function AppSidebar() {
         </div>
       </header>
 
-      {/* Desktop floating reopen button when sidebar is closed */}
+      {/* Desktop floating icon-only reopen button when sidebar is closed */}
       <AnimatePresence>
         {!sidebarOpen && (
           <motion.button
             key="open-console-sidebar"
             type="button"
             onClick={toggleSidebar}
-            initial={{ opacity: 0, x: -12, scale: 0.94 }}
+            initial={{ opacity: 0, x: -10, scale: 0.92 }}
             animate={{ opacity: 1, x: 0, scale: 1 }}
-            exit={{ opacity: 0, x: -12, scale: 0.94 }}
+            exit={{ opacity: 0, x: -10, scale: 0.92 }}
             transition={{ type: "spring", stiffness: 420, damping: 34 }}
             aria-label="Buka sidebar"
             title="Buka sidebar"
-            className="fixed left-4 top-4 z-40 hidden h-9 items-center gap-2 rounded-[10px] border border-border bg-surface/95 px-3 text-xs font-semibold text-text-primary shadow-lift backdrop-blur-md transition-colors hover:border-accent/40 hover:text-accent lg:inline-flex"
+            className="fixed left-4 top-4 z-40 hidden size-9 items-center justify-center rounded-[10px] border border-border bg-surface/95 text-text-primary shadow-lift backdrop-blur-md transition-colors hover:border-accent/40 hover:text-accent lg:inline-flex"
           >
             <PanelLeftOpen className="size-4" />
-            <span>Buka sidebar</span>
           </motion.button>
         )}
       </AnimatePresence>

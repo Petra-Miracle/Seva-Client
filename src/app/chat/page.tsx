@@ -10,6 +10,7 @@ import {
   Bot,
   Check,
   CircleHelp,
+  Copy,
   Headset,
   Mic,
   PanelLeftClose,
@@ -51,6 +52,39 @@ const suggestions: Suggestion[] = [
   { label: "Lapor gangguan", detail: "Internet lambat atau mati", icon: <Wifi className="size-4" />, tone: "bg-warning-bg text-warning-fg", send: "Internet saya gangguan, tidak bisa connect" },
   { label: "Tanya lainnya", detail: "Tulis pertanyaan sendiri", icon: <CircleHelp className="size-4" />, tone: "bg-stage-retain-bg text-stage-retain-fg" },
 ];
+
+const quickChips: Array<{ label: string; send?: string; action?: ChatAction }> = [
+  { label: "Cek tagihan", send: "Cek tagihan saya" },
+  { label: "Lapor gangguan", send: "Internet saya gangguan, lampu LOS merah" },
+  { label: "Lihat paket", action: { button: "lihat_paket", label: "Lihat paket" } },
+  { label: "Hubungi CS", action: { button: "talk_cs", label: "Saya ingin bicara dengan CS" } },
+];
+
+function CopyButton({ text }: { text: string }) {
+  const [copied, setCopied] = useState(false);
+
+  const onCopy = async () => {
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 1600);
+    } catch {
+      /* clipboard unavailable */
+    }
+  };
+
+  return (
+    <button
+      type="button"
+      onClick={() => void onCopy()}
+      aria-label={copied ? "Tersalin" : "Salin pesan"}
+      title={copied ? "Tersalin" : "Salin pesan"}
+      className="inline-flex size-5 items-center justify-center rounded-md text-text-secondary opacity-0 transition hover:bg-surface-secondary hover:text-text-primary focus-visible:opacity-100 group-hover/msg:opacity-100"
+    >
+      {copied ? <Check className="size-3 text-success-fg" /> : <Copy className="size-3" />}
+    </button>
+  );
+}
 
 function describeWork(body: { text?: string; button?: string; media?: "image" | "audio" }) {
   if (body.media === "image") return "menganalisis foto Kakak";
@@ -454,16 +488,15 @@ function Chat() {
                 key="open-chat-sidebar"
                 type="button"
                 onClick={toggleSidebar}
-                initial={{ opacity: 0, width: 0, marginRight: -6 }}
-                animate={{ opacity: 1, width: "auto", marginRight: 0 }}
-                exit={{ opacity: 0, width: 0, marginRight: -6 }}
-                transition={{ type: "spring", stiffness: 420, damping: 34 }}
+                initial={{ opacity: 0, scale: 0.9 }}
+                animate={{ opacity: 1, scale: 1 }}
+                exit={{ opacity: 0, scale: 0.9 }}
+                transition={{ type: "spring", stiffness: 440, damping: 34 }}
                 aria-label="Buka sidebar"
                 title="Buka sidebar"
-                className="hidden h-8 shrink-0 items-center gap-1.5 overflow-hidden rounded-lg border border-border bg-surface px-2.5 text-xs font-medium text-text-primary transition-colors hover:border-accent/40 hover:text-accent lg:inline-flex"
+                className="hidden size-8 shrink-0 items-center justify-center rounded-lg border border-border bg-surface text-text-secondary transition-colors hover:border-accent/40 hover:text-accent lg:inline-flex"
               >
-                <PanelLeftOpen className="size-4 shrink-0" />
-                <span className="whitespace-nowrap">Buka sidebar</span>
+                <PanelLeftOpen className="size-4" />
               </motion.button>
             )}
           </AnimatePresence>
@@ -585,12 +618,12 @@ function Chat() {
                         animate={{ opacity: 1, y: 0 }}
                         transition={{ duration: 0.2 }}
                         id={`msg-${message.id}`}
-                        className={`flex items-start gap-2.5 rounded-2xl transition-shadow ${isCustomer ? "justify-end" : "justify-start"} ${
+                        className={`group/msg flex items-start gap-2.5 rounded-2xl transition-shadow ${isCustomer ? "justify-end" : "justify-start"} ${
                           highlight === message.id ? "ring-2 ring-accent/50 ring-offset-4" : ""
                         }`}
                       >
                         {!isCustomer && <BotAvatar sender={message.sender} />}
-                        <div className={`max-w-[min(86%,600px)] ${isCustomer ? "text-right" : ""}`}>
+                        <div className={`max-w-[min(86%,620px)] ${isCustomer ? "text-right" : ""}`}>
                           <div
                             className={`inline-block text-left text-sm leading-6 ${
                               isCustomer
@@ -618,6 +651,7 @@ function Chat() {
                               </span>
                             )}
                             {message.createdAt && <span className="tabular-nums">{clock(message.createdAt)}</span>}
+                            {message.type === "TEXT" && message.content && <CopyButton text={message.content} />}
                           </p>
                         </div>
                       </motion.div>
@@ -652,9 +686,27 @@ function Chat() {
           </div>
         </div>
 
-        {/* Composer */}
-        <div className="shrink-0 border-t border-border/70 bg-surface/80 px-4 pb-[max(0.875rem,env(safe-area-inset-bottom))] pt-3 md:px-8 md:pb-5">
+        {/* Floating studio composer + quick prompt chips */}
+        <div className="shrink-0 bg-gradient-to-t from-canvas via-canvas/95 to-transparent px-4 pb-[max(0.875rem,env(safe-area-inset-bottom))] pt-2 md:px-8 md:pb-5">
           <div className="mx-auto max-w-[780px]">
+            {visibleMessages.length > 0 && status === "BOT" && (
+              <div className="no-scrollbar mb-2 flex items-center gap-1.5 overflow-x-auto pb-0.5">
+                {quickChips.map((chip) => (
+                  <button
+                    key={chip.label}
+                    type="button"
+                    disabled={!conversationId || sending}
+                    onClick={() => {
+                      if (chip.action) sendAction(chip.action);
+                      else if (chip.send) void sendText(chip.send);
+                    }}
+                    className="shrink-0 rounded-full border border-border bg-surface px-3 py-1 text-xs font-medium text-text-secondary shadow-[0_1px_2px_rgba(11,34,40,0.03)] transition-colors hover:border-accent/40 hover:bg-accent-soft/60 hover:text-accent disabled:opacity-50"
+                  >
+                    {chip.label}
+                  </button>
+                ))}
+              </div>
+            )}
             <AnimatePresence>
               {error && (
                 <motion.div

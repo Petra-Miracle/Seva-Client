@@ -489,6 +489,38 @@ export default function DashboardPage() {
         />
       )}
 
+      {/* Compact operational alert strip when live issues require action */}
+      {data && ((pro?.activeIncidents ?? 0) > 0 || (data.serve.ticketsOpen ?? 0) > 0) && (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-warning-fg/20 bg-[#fffaf2] px-4 py-2.5 text-xs">
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-text-primary">
+            {(pro?.activeIncidents ?? 0) > 0 && (
+              <span className="inline-flex items-center gap-1.5 font-medium">
+                <span className="size-2 rounded-full bg-[var(--danger)] animate-pulse" />
+                <strong className="tabular-nums">{pro?.activeIncidents}</strong> insiden gangguan area aktif
+              </span>
+            )}
+            {data.serve.ticketsOpen > 0 && (
+              <span className="inline-flex items-center gap-1.5 font-medium">
+                <span className="size-2 rounded-full bg-[var(--warning)]" />
+                <strong className="tabular-nums">{data.serve.ticketsOpen}</strong> tiket menunggu penyelesaian
+              </span>
+            )}
+          </div>
+          <div className="flex items-center gap-3 font-semibold">
+            {(pro?.activeIncidents ?? 0) > 0 && (
+              <Link href="/outages" className="text-danger-fg hover:underline">
+                Kelola gangguan →
+              </Link>
+            )}
+            {data.serve.ticketsOpen > 0 && (
+              <Link href="/tickets" className="text-warning-fg hover:underline">
+                Lihat tiket →
+              </Link>
+            )}
+          </div>
+        </div>
+      )}
+
       {/* Primary KPI strip */}
       <Stagger className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <StaggerItem>
