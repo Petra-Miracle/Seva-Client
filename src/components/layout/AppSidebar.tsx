@@ -17,6 +17,7 @@ import {
   PanelLeftOpen,
   RadioTower,
   RefreshCw,
+  Search,
   Ticket,
   X,
 } from "lucide-react";
@@ -26,6 +27,7 @@ import { useInterval } from "@/hooks/useInterval";
 import { api } from "@/lib/api";
 import { useChannelEvents, useRealtimeStatus, type RealtimeStatus } from "@/lib/realtime";
 import AppSelect from "@/components/ui/AppSelect";
+import CommandPalette from "@/components/ui/CommandPalette";
 import { Logo } from "@/components/layout/Logo";
 
 const nav = [
@@ -72,7 +74,9 @@ function NavList({
                 layoutId={layoutId}
                 className="absolute inset-0 rounded-[9px] bg-white/[0.11] ring-1 ring-inset ring-white/10"
                 transition={{ type: "spring", stiffness: 460, damping: 38 }}
-              />
+              >
+                <span className="absolute inset-y-2 left-0 w-[3px] rounded-full bg-mint-strong shadow-[0_0_8px_rgba(110,231,200,0.65)]" />
+              </motion.span>
             )}
             <Icon
               className={`relative size-4 shrink-0 transition-colors ${
@@ -190,7 +194,19 @@ export default function AppSidebar() {
   const { open: sidebarOpen, toggle: toggleSidebar } = useSidebar();
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
+  const [commandOpen, setCommandOpen] = useState(false);
   const [needsHuman, setNeedsHuman] = useState(0);
+
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
+        event.preventDefault();
+        setCommandOpen((v) => !v);
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
 
   const loadQueue = useCallback(() => {
     if (!partnerId) return;
@@ -236,6 +252,14 @@ export default function AppSidebar() {
           </Link>
         </div>
         <div className="flex shrink-0 items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setCommandOpen(true)}
+            aria-label="Cari cepat"
+            className="grid size-8 place-items-center rounded-lg border border-white/15 bg-white/[0.06] text-white/80 transition hover:bg-white/12 hover:text-white"
+          >
+            <Search className="size-4" />
+          </button>
           {needsHuman > 0 && (
             <Link
               href="/inbox?status=NEEDS_HUMAN"
@@ -303,6 +327,16 @@ export default function AppSidebar() {
 
         <div className="no-scrollbar flex min-h-0 flex-1 flex-col overflow-y-auto px-3 py-4">
           <PartnerCard />
+
+          <button
+            type="button"
+            onClick={() => setCommandOpen(true)}
+            className="mt-3 flex h-9 w-full items-center gap-2 rounded-[9px] border border-white/10 bg-white/[0.04] px-2.5 text-xs text-white/70 transition-colors hover:border-white/20 hover:bg-white/[0.08] hover:text-white"
+          >
+            <Search className="size-3.5 shrink-0 text-white/62" />
+            <span className="flex-1 truncate text-left">Cari / perintah…</span>
+            <span className="kbd-chip text-white/62">Ctrl K</span>
+          </button>
 
           <div className="mt-5">
             <p className="mb-1.5 px-2.5 text-[11px] font-semibold uppercase tracking-[0.08em] text-white/62">Ruang kerja</p>
@@ -408,6 +442,7 @@ export default function AppSidebar() {
           </motion.div>
         )}
       </AnimatePresence>
+      <CommandPalette open={commandOpen} onClose={() => setCommandOpen(false)} />
     </>
   );
 }

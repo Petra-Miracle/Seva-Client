@@ -86,7 +86,25 @@ function TypewriterText({ text, active }: { text: string; active: boolean }) {
 function StoryStage({ act }: { act: number }) {
   return (
     <div className="relative mx-auto w-full max-w-[560px]">
-      <div className="relative overflow-hidden rounded-2xl border border-white/15 bg-white/[0.05] p-5 shadow-[0_32px_80px_-24px_rgba(0,0,0,0.6)] backdrop-blur-xl sm:p-6">
+      {/* Subtle floating stat badges on desktop for flagship depth */}
+      <motion.div
+        animate={{ y: [0, -4, 0] }}
+        transition={{ duration: 4.2, repeat: Infinity, ease: "easeInOut" }}
+        className="pointer-events-none absolute -left-5 -top-4 z-20 hidden items-center gap-1.5 rounded-full border border-white/15 bg-ink/90 px-3 py-1 text-[11px] font-medium text-white shadow-lg backdrop-blur-md xl:inline-flex"
+      >
+        <span className="size-1.5 rounded-full bg-mint-strong" />
+        Respon instan 24/7
+      </motion.div>
+      <motion.div
+        animate={{ y: [0, 4, 0] }}
+        transition={{ duration: 4.8, repeat: Infinity, ease: "easeInOut", delay: 0.6 }}
+        className="pointer-events-none absolute -bottom-3 -right-4 z-20 hidden items-center gap-1.5 rounded-full border border-mint-strong/30 bg-ink/90 px-3 py-1 text-[11px] font-medium text-mint-strong shadow-lg backdrop-blur-md xl:inline-flex"
+      >
+        <TicketCheck className="size-3.5" />
+        Deteksi area &amp; auto-tiket
+      </motion.div>
+
+      <div className="relative overflow-hidden rounded-2xl border border-white/15 bg-white/[0.05] p-5 shadow-[0_32px_80px_-24px_rgba(0,0,0,0.6),inset_0_1px_0_rgba(255,255,255,0.12)] backdrop-blur-xl sm:p-6">
         {/* Top stage chrome */}
         <div className="flex items-center justify-between gap-2 border-b border-white/10 pb-3.5">
           <div className="flex items-center gap-1.5">

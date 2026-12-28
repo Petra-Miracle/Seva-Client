@@ -5,6 +5,7 @@ import Link from "next/link";
 import { AnimatePresence, motion } from "framer-motion";
 import { Avatar, AvatarFallback, Button, Input, Spinner } from "@heroui/react";
 import {
+  ArrowDown,
   ArrowLeft,
   ArrowUp,
   Bot,
@@ -159,6 +160,7 @@ function Chat() {
   const [menuOpen, setMenuOpen] = useState(false);
   const [working, setWorking] = useState("membaca pesan Kakak");
   const [highlight, setHighlight] = useState<string | null>(null);
+  const [showScrollBottom, setShowScrollBottom] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const mediaRecorder = useRef<MediaRecorder | null>(null);
@@ -552,7 +554,14 @@ function Chat() {
           </div>
         )}
 
-        <div ref={scrollRef} className="min-h-0 flex-1 overflow-y-auto px-4 py-5 md:px-8 md:py-7">
+        <div
+          ref={scrollRef}
+          onScroll={(event) => {
+            const el = event.currentTarget;
+            setShowScrollBottom(el.scrollHeight - el.scrollTop - el.clientHeight > 180);
+          }}
+          className="relative min-h-0 flex-1 overflow-y-auto px-4 py-5 md:px-8 md:py-7"
+        >
           <div className="mx-auto flex min-h-full max-w-[780px] flex-col">
             {visibleMessages.length === 0 ? (
               <div className="my-auto w-full py-6">
@@ -687,7 +696,25 @@ function Chat() {
         </div>
 
         {/* Floating studio composer + quick prompt chips */}
-        <div className="shrink-0 bg-gradient-to-t from-canvas via-canvas/95 to-transparent px-4 pb-[max(0.875rem,env(safe-area-inset-bottom))] pt-2 md:px-8 md:pb-5">
+        <div className="relative shrink-0 bg-gradient-to-t from-canvas via-canvas/95 to-transparent px-4 pb-[max(0.875rem,env(safe-area-inset-bottom))] pt-2 md:px-8 md:pb-5">
+          <AnimatePresence>
+            {showScrollBottom && visibleMessages.length > 0 && (
+              <motion.button
+                key="scroll-bottom"
+                type="button"
+                onClick={() => scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight, behavior: "smooth" })}
+                initial={{ opacity: 0, y: 8, scale: 0.9 }}
+                animate={{ opacity: 1, y: 0, scale: 1 }}
+                exit={{ opacity: 0, y: 8, scale: 0.9 }}
+                transition={{ type: "spring", stiffness: 420, damping: 32 }}
+                aria-label="Gulir ke pesan terbaru"
+                title="Gulir ke pesan terbaru"
+                className="absolute -top-9 left-1/2 z-20 grid size-8 -translate-x-1/2 place-items-center rounded-full border border-border bg-surface text-text-primary shadow-lift transition-colors hover:border-accent/40 hover:text-accent"
+              >
+                <ArrowDown className="size-4" />
+              </motion.button>
+            )}
+          </AnimatePresence>
           <div className="mx-auto max-w-[780px]">
             {visibleMessages.length > 0 && status === "BOT" && (
               <div className="no-scrollbar mb-2 flex items-center gap-1.5 overflow-x-auto pb-0.5">
@@ -797,8 +824,11 @@ function Chat() {
                 </Button>
               </div>
             </form>
-            <p className="mt-2 text-center text-[11px] leading-4 text-text-secondary">
-              SevaAI dapat keliru. Informasi penting dikonfirmasi oleh tim layanan pelanggan.
+            <p className="mt-2 flex items-center justify-center gap-2 text-center text-[11px] leading-4 text-text-secondary">
+              <span>SevaAI dapat keliru. Informasi penting dikonfirmasi oleh tim CS.</span>
+              <span className="hidden items-center gap-1 md:inline-flex">
+                <span className="kbd-chip">Enter</span> kirim
+              </span>
             </p>
           </div>
         </div>
