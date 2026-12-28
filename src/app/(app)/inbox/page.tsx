@@ -32,6 +32,8 @@ import {
   CONVERSATION_STATUS,
   fullDate,
   HANDOFF_REASON,
+  QUEUED_NEXT_SHIFT,
+  isQueuedNextShift,
   initials,
   INVOICE_STATUS,
   LIFECYCLE,
@@ -78,6 +80,8 @@ type Conversation = {
   status: string;
   stage: string;
   handoffReason?: string | null;
+  /** Fase 3: handed off after hours, waits for the next shift. */
+  queuedForNextShift?: boolean;
   summary?: string | null;
   priority?: "NORMAL" | "HIGH" | "URGENT";
   sentimentEnd?: "POSITIVE" | "NEUTRAL" | "NEGATIVE" | null;
@@ -374,6 +378,9 @@ function Inbox({ partnerId, initialFilter }: { partnerId: string; initialFilter:
       .filter((c) => filter === "ALL" || c.status === filter)
       .filter((c) => !q || c.customer?.name?.toLowerCase().includes(q) || c.customer?.phone?.includes(q) || c.messages?.[0]?.content?.toLowerCase().includes(q))
       .sort((a, b) => {
+        // Fase 3: cases queued after hours open the next shift.
+        const queued = Number(isQueuedNextShift(b)) - Number(isQueuedNextShift(a));
+        if (queued) return queued;
         const rank = (c: Conversation) => PRIORITY[c.priority ?? "NORMAL"]?.rank ?? 0;
         const byPriority = rank(b) - rank(a);
         if (byPriority) return byPriority;
@@ -511,7 +518,13 @@ function Inbox({ partnerId, initialFilter }: { partnerId: string; initialFilter:
                           {c.priority === "URGENT" ? "Mendesak" : "Tinggi"}
                         </Pill>
                       )}
-                      {s && <Pill tone={s.tone} size="xs" dot={c.status === "NEEDS_HUMAN"}>{s.label}</Pill>}
+                      {isQueuedNextShift(c) ? (
+                        <Pill tone="warning" size="xs" dot>
+                          {QUEUED_NEXT_SHIFT}
+                        </Pill>
+                      ) : (
+                        s && <Pill tone={s.tone} size="xs" dot={c.status === "NEEDS_HUMAN"}>{s.label}</Pill>
+                      )}
                     </div>
                   </div>
                 </motion.button>
@@ -588,7 +601,7 @@ function Inbox({ partnerId, initialFilter }: { partnerId: string; initialFilter:
                   <div className="mx-4 mt-3 flex items-start gap-2.5 rounded-xl border border-warning-fg/20 bg-warning-bg px-3.5 py-2.5 md:mx-5">
                     <AlertTriangle className="mt-0.5 size-4 shrink-0 text-warning-fg" />
                     <div className="min-w-0 text-xs">
-                      <p className="font-semibold text-warning-fg">Bot menyerahkan percakapan ini</p>
+                      <p className="font-semibold text-warning-fg">{isQueuedNextShift(detail) ? `${QUEUED_NEXT_SHIFT} · diserahkan di luar jam kerja` : "Bot menyerahkan percakapan ini"}</p>
                       <p className="mt-0.5 text-text-secondary">Alasan: {HANDOFF_REASON[detail.handoffReason] ?? detail.handoffReason}</p>
                       {detail.summary && (
                         <details className="mt-1">

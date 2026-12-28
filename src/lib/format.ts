@@ -156,6 +156,10 @@ export const HANDOFF_REASON: Record<string, string> = {
   VERIFIKASI_GAGAL: "Verifikasi ID gagal 3 kali",
 };
 
+/** Fase 3: handed off outside CS hours, waiting for the next shift. */
+export const QUEUED_NEXT_SHIFT = "Antre shift berikutnya";
+export const isQueuedNextShift = (c: { status: string; queuedForNextShift?: boolean }) => c.status === "NEEDS_HUMAN" && !!c.queuedForNextShift;
+
 /** Consent layer 1: proactive service notices (gangguan, maintenance, teknisi). */
 export function serviceConsent(customer: { serviceOptIn?: boolean }): { label: string; tone: Tone } {
   return customer.serviceOptIn ? { label: "Bersedia dikabari", tone: "success" } : { label: "Belum setuju", tone: "neutral" };

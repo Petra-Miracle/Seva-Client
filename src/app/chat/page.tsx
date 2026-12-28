@@ -3,7 +3,7 @@
 import { FormEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { AnimatePresence, motion } from "framer-motion";
-import { Avatar, AvatarFallback, Button, Input, Spinner } from "@heroui/react";
+import { Avatar, AvatarFallback, Button, Spinner } from "@heroui/react";
 import {
   ArrowDown,
   ArrowLeft,
@@ -13,11 +13,13 @@ import {
   CircleHelp,
   Copy,
   Headset,
+  Inbox,
+  LayoutDashboard,
   LockKeyhole,
   Mic,
   PanelLeftClose,
   PanelLeftOpen,
-  Paperclip,
+  PlayCircle,
   Plus,
   ReceiptText,
   RefreshCw,
@@ -33,7 +35,7 @@ import { usePartner } from "@/hooks/usePartner";
 import { useSidebar } from "@/hooks/useSidebar";
 import { useInterval } from "@/hooks/useInterval";
 import { api, errorMessage, isAbort } from "@/lib/api";
-import { clock, CONVERSATION_STATUS, maskedNote, partnerLabel, partnerNote, SENDER_HINT, senderLabel } from "@/lib/format";
+import { clock, CONVERSATION_STATUS, maskedNote, partnerLabel, partnerNote, QUEUED_NEXT_SHIFT, SENDER_HINT, senderLabel } from "@/lib/format";
 import { useChannelEvents } from "@/lib/realtime";
 import { Logo } from "@/components/layout/Logo";
 import AppSelect from "@/components/ui/AppSelect";
@@ -112,7 +114,35 @@ function describeWork(body: { text?: string; button?: string; media?: "image" | 
 /** A promo keeps its "Berhenti promo" button live even after newer messages (opt-out must always work). */
 const isPromo = (message: ChatMessage) => (message.payload as { category?: string } | undefined)?.category === "MARKETING";
 
-type SessionResponse = { conversation: { id: string }; customer?: { customerNumber?: string } };
+type SessionResponse = { conversation: { id: string }; customer?: { customerNumber?: string }; demoMode?: boolean };
+
+/**
+ * Fase 3 demo: 22.00 WIB today, outside every partner's CS shift. Sent as x-demo-now, which the backend
+ * honours only with DEMO_MODE=true. Read at request time, never during render.
+ */
+const afterHoursNow = () => `${new Date(Date.now() + 7 * 3600000).toISOString().slice(0, 10)}T22:00:00+07:00`;
+
+/** "Simulasikan di luar jam kerja" switch, in the dark sidebar and in the light settings sheet. */
+function AfterHoursSwitch({ on, onChange, tone }: { on: boolean; onChange: (on: boolean) => void; tone: "dark" | "light" }) {
+  const dark = tone === "dark";
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={on}
+      onClick={() => onChange(!on)}
+      className={`mt-3 flex w-full items-center gap-3 rounded-[10px] px-2.5 py-2 text-left transition-colors ${dark ? "hover:bg-white/[0.06]" : "border border-border bg-surface p-3 hover:bg-surface-secondary"}`}
+    >
+      <span className="min-w-0 flex-1">
+        <span className={`block text-[13px] ${dark ? "text-white/85" : "text-sm font-medium text-text-primary"}`}>Simulasikan di luar jam kerja</span>
+        <span className={`block text-[11px] ${dark ? "text-white/55" : "text-xs text-text-secondary"}`}>{on ? "Waktu demo 22.00 WIB" : "Pakai jam sekarang"} · data demo</span>
+      </span>
+      <span className={`relative h-5 w-9 shrink-0 rounded-full transition-colors ${on ? (dark ? "bg-mint-strong" : "bg-accent") : dark ? "bg-white/20" : "bg-border"}`}>
+        <span className={`absolute top-0.5 size-4 rounded-full bg-white shadow-sm transition-transform ${on ? "translate-x-[18px]" : "translate-x-0.5"}`} />
+      </span>
+    </button>
+  );
+}
 
 /**
  * The simulated customer's demo ID. Its last 4 digits answer the bot's security question (Fase 2.2),
@@ -182,6 +212,10 @@ function Chat() {
   const [sessionFailure, setSessionFailure] = useState<{ partnerId: string; message: string } | null>(null);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [status, setStatus] = useState("BOT");
+  // Fase 3: after-hours demo switch and, while queued, when CS will reply.
+  const [demoMode, setDemoMode] = useState(false);
+  const [afterHours, setAfterHours] = useState(false);
+  const [csOpensLabel, setCsOpensLabel] = useState<string | null>(null);
   const [text, setText] = useState("");
   const [sending, setSending] = useState(false);
   const [profile, setProfile] = useState("baru");
@@ -192,7 +226,7 @@ function Chat() {
   const [highlight, setHighlight] = useState<string | null>(null);
   const [showScrollBottom, setShowScrollBottom] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
-  const inputRef = useRef<HTMLInputElement>(null);
+  const inputRef = useRef<HTMLTextAreaElement>(null);
   const mediaRecorder = useRef<MediaRecorder | null>(null);
   const chunks = useRef<Blob[]>([]);
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -210,12 +244,14 @@ function Chat() {
       setSessionFailure(null);
       setError(null);
       setStatus("BOT");
+      setCsOpensLabel(null);
       try {
         const response = await api<SessionResponse>("/api/chat/sessions", {
           method: "POST",
           body: JSON.stringify({ partnerId, profile: nextProfile }),
         });
         setMessages([]);
+        setDemoMode(!!response.demoMode);
         setSession({ partnerId, id: response.conversation.id, customerNumber: response.customer?.customerNumber });
       } catch (cause) {
         const message = errorMessage(cause, "Percakapan baru gagal dibuat.");
@@ -234,7 +270,10 @@ function Chat() {
       body: JSON.stringify({ partnerId, profile: "baru" }),
       signal: controller.signal,
     }).then(
-      (response) => setSession({ partnerId, id: response.conversation.id, customerNumber: response.customer?.customerNumber }),
+      (response) => {
+        setDemoMode(!!response.demoMode);
+        setSession({ partnerId, id: response.conversation.id, customerNumber: response.customer?.customerNumber });
+      },
       (cause: unknown) => {
         if (isAbort(cause)) return;
         const message = errorMessage(cause, "Percakapan baru gagal dibuat.");
@@ -245,14 +284,17 @@ function Chat() {
     return () => controller.abort();
   }, [partnerId]);
 
+  const demoHeaders = useCallback((): Record<string, string> => (demoMode && afterHours ? { "x-demo-now": afterHoursNow() } : {}), [demoMode, afterHours]);
+
   const refresh = useCallback(async (id: string) => {
-    const response = await api<{ status: string; messages?: ChatMessage[] }>(`/api/conversations/${id}`);
+    const response = await api<{ status: string; csOpensLabel?: string | null; messages?: ChatMessage[] }>(`/api/conversations/${id}`, { headers: demoHeaders() });
     setMessages((current) => {
       const next = response.messages || [];
       return next.length === current.length && next.at(-1)?.id === current.at(-1)?.id ? current : next;
     });
     setStatus(response.status);
-  }, []);
+    setCsOpensLabel(response.csOpensLabel ?? null);
+  }, [demoHeaders]);
 
   useInterval(() => {
     if (conversationId && !sending) void refresh(conversationId).catch(() => {});
@@ -288,7 +330,7 @@ function Chat() {
       setMessages((current) => [...current, { id: pendingId, sender: "CUSTOMER", type: "TEXT", content: shown, createdAt: nowIso() }]);
     }
     try {
-      await api(`/api/chat/${conversationId}/messages`, { method: "POST", body: JSON.stringify(body) });
+      await api(`/api/chat/${conversationId}/messages`, { method: "POST", body: JSON.stringify(body), headers: demoHeaders() });
       await refresh(conversationId);
       return true;
     } catch (cause) {
@@ -303,7 +345,10 @@ function Chat() {
   const sendText = async (value?: string) => {
     const message = (value ?? text).trim();
     if (!message) return;
-    if (value === undefined) setText("");
+    if (value === undefined) {
+      setText("");
+      if (inputRef.current) inputRef.current.style.height = "auto";
+    }
     const ok = await post({ text: message });
     if (!ok && value === undefined) setText(message);
   };
@@ -318,7 +363,7 @@ function Chat() {
     try {
       const formData = new FormData();
       formData.append("file", file);
-      await api(`/api/chat/${conversationId}/media`, { method: "POST", body: formData });
+      await api(`/api/chat/${conversationId}/media`, { method: "POST", body: formData, headers: demoHeaders() });
       await refresh(conversationId);
     } catch (cause) {
       setError(errorMessage(cause, "Lampiran gagal dikirim."));
@@ -379,8 +424,10 @@ function Chat() {
       ? sessionFailure?.partnerId === partnerId
         ? "Percakapan gagal disiapkan"
         : "Pilih mitra untuk memulai"
-      : status === "NEEDS_HUMAN"
-        ? "Menghubungkan ke tim CS…"
+      : status === "NEEDS_HUMAN" && csOpensLabel
+        ? `CS akan membalas ${csOpensLabel}`
+        : status === "NEEDS_HUMAN"
+          ? "Menghubungkan ke tim CS…"
         : status === "HUMAN"
           ? "Dilayani tim CS"
           : status === "CLOSED"
@@ -388,6 +435,116 @@ function Chat() {
             : "Asisten virtual · online";
   const lastBotIndex = visibleMessages.findLastIndex((m) => m.sender !== "CUSTOMER");
   const customerMessages = visibleMessages.filter((m) => m.sender === "CUSTOMER");
+  const empty = visibleMessages.length === 0;
+
+  const errorAlert = (
+    <AnimatePresence>
+      {error && (
+        <motion.div
+          role="alert"
+          initial={{ opacity: 0, y: 4 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={{ opacity: 0 }}
+          className="mb-2.5 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-danger-fg/20 bg-danger-bg px-3 py-2 text-xs text-danger-fg"
+        >
+          <span>{error}</span>
+          {partnerError ? (
+            <Button size="sm" variant="secondary" onPress={reloadPartners}>Coba lagi</Button>
+          ) : (
+            sessionFailure?.partnerId === partnerId && (
+              <Button size="sm" variant="secondary" onPress={() => void createSession(profile)}>Buat percakapan lagi</Button>
+            )
+          )}
+        </motion.div>
+      )}
+    </AnimatePresence>
+  );
+
+  // One composer, centred on the welcome screen and docked at the bottom once the chat starts.
+  const composer = (
+    <form
+      onSubmit={submitMessage}
+      className="rounded-[20px] border border-border bg-surface shadow-soft transition-[border-color,box-shadow] focus-within:border-accent/50 focus-within:shadow-lift"
+    >
+      {recording != null ? (
+        <div className={`flex items-center gap-2 px-4 text-sm tabular-nums text-danger-fg ${empty ? "min-h-[72px]" : "min-h-[52px]"}`}>
+          <span className="size-2 rounded-full bg-danger" />
+          Merekam voice note… {String(Math.floor(recording / 60)).padStart(2, "0")}:{String(recording % 60).padStart(2, "0")}
+        </div>
+      ) : (
+        <textarea
+          ref={inputRef}
+          aria-label="Tulis pesan"
+          suppressHydrationWarning
+          rows={1}
+          value={text}
+          onChange={(event) => {
+            setText(event.target.value);
+            const el = event.currentTarget;
+            el.style.height = "auto";
+            el.style.height = `${Math.min(el.scrollHeight, 200)}px`;
+          }}
+          onKeyDown={(event) => {
+            if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) {
+              event.preventDefault();
+              event.currentTarget.form?.requestSubmit();
+            }
+          }}
+          placeholder={status === "BOT" || csOpensLabel ? "Tulis pesan untuk SevaAI" : "Tulis pesan untuk tim CS"}
+          disabled={!conversationId}
+          className={`block w-full resize-none bg-transparent px-4 pt-3.5 text-[15px] leading-6 text-text-primary outline-none placeholder:text-text-secondary/80 disabled:cursor-not-allowed ${empty ? "min-h-[72px]" : "min-h-[44px]"}`}
+        />
+      )}
+      <div className="flex items-center gap-1 px-2 pb-2">
+        <button
+          type="button"
+          aria-label="Lampirkan foto atau voice note"
+          title="Lampirkan foto atau voice note"
+          disabled={!conversationId || sending || recording != null}
+          onClick={() => fileRef.current?.click()}
+          className="grid size-9 place-items-center rounded-xl text-text-secondary transition-colors hover:bg-surface-secondary hover:text-text-primary disabled:opacity-40"
+        >
+          <Plus className="size-[18px]" />
+        </button>
+        <input
+          ref={fileRef}
+          type="file"
+          suppressHydrationWarning
+          accept="image/*,audio/*"
+          className="hidden"
+          onChange={(event) => {
+            const file = event.target.files?.[0];
+            if (file) void sendMedia(file);
+            event.currentTarget.value = "";
+          }}
+        />
+        <span className="ml-1 hidden text-[11px] text-text-secondary md:inline-flex md:items-center md:gap-1">
+          <span className="kbd-chip">Enter</span> kirim · <span className="kbd-chip">Shift</span>+<span className="kbd-chip">Enter</span> baris baru
+        </span>
+        <span className="flex-1" />
+        <button
+          type="button"
+          aria-label={recording != null ? "Hentikan dan kirim rekaman" : "Rekam voice note"}
+          title={recording != null ? "Hentikan dan kirim rekaman" : "Rekam voice note"}
+          disabled={!conversationId || sending}
+          onClick={recording != null ? stopRecording : startRecording}
+          className={`grid size-9 place-items-center rounded-xl transition-colors disabled:opacity-40 ${
+            recording != null ? "bg-danger text-white" : "text-text-secondary hover:bg-surface-secondary hover:text-text-primary"
+          }`}
+        >
+          {recording != null ? <Square className="size-3.5 fill-current" /> : <Mic className="size-[18px]" />}
+        </button>
+        <button
+          type="submit"
+          aria-label="Kirim pesan"
+          disabled={!conversationId || !text.trim() || sending || recording != null}
+          className="grid size-9 place-items-center rounded-xl bg-accent text-white transition-colors hover:bg-accent-strong disabled:bg-surface-secondary disabled:text-text-secondary"
+        >
+          {sending ? <Spinner size="sm" color="current" /> : <ArrowUp className="size-[18px]" />}
+        </button>
+      </div>
+    </form>
+  );
 
   return (
     <div className="flex h-dvh overflow-hidden bg-canvas">
@@ -395,14 +552,14 @@ function Chat() {
       <motion.aside
         initial={false}
         animate={{ width: sidebarOpen ? 264 : 0, opacity: sidebarOpen ? 1 : 0 }}
-        transition={{ type: "spring", stiffness: 360, damping: 38 }}
+        transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
         aria-hidden={!sidebarOpen}
         className={`hidden shrink-0 overflow-hidden bg-ink text-white lg:block ${
           sidebarOpen ? "border-r border-white/10" : "pointer-events-none border-r-0"
         }`}
       >
         <div className="flex h-full w-[264px] flex-col">
-        <div className="flex h-16 shrink-0 items-center justify-between gap-2 border-b border-white/[0.08] px-4">
+        <div className="flex h-14 shrink-0 items-center justify-between gap-2 px-4">
           <Link href="/" aria-label="Kembali ke halaman pembuka">
             <Logo tone="dark" />
           </Link>
@@ -411,33 +568,38 @@ function Chat() {
             onClick={toggleSidebar}
             aria-label="Tutup sidebar"
             title="Tutup sidebar"
-            className="grid size-8 shrink-0 place-items-center rounded-lg border border-white/10 bg-white/[0.05] text-white/75 transition-colors hover:border-white/20 hover:bg-white/[0.12] hover:text-white"
+            className="grid size-8 shrink-0 place-items-center rounded-lg text-white/70 transition-colors hover:bg-white/[0.08] hover:text-white"
           >
             <PanelLeftClose className="size-4" />
           </button>
         </div>
 
-        <div className="space-y-2.5 p-3">
-          <Link
-            href="/dashboard"
-            className="flex items-center gap-2 rounded-[9px] px-2.5 py-2 text-[13px] font-medium text-white/75 transition hover:bg-white/[0.06] hover:text-white"
+        <nav aria-label="Navigasi simulator" className="space-y-0.5 px-2 pt-1">
+          <button
+            type="button"
+            onClick={() => void createSession(profile)}
+            disabled={creatingSession || !partnerId}
+            className="flex h-9 w-full items-center gap-3 rounded-[9px] bg-white/[0.08] px-2.5 text-left text-sm text-white transition-colors hover:bg-white/[0.12] disabled:opacity-50"
           >
-            <ArrowLeft className="size-4 text-white/65" />
-            Kembali ke konsol
-          </Link>
-          <Button
-            size="sm"
-            className="h-9 w-full rounded-[9px] bg-mint font-semibold text-ink hover:bg-white"
-            onPress={() => void createSession(profile)}
-            isDisabled={creatingSession || !partnerId}
-          >
-            <Plus className="size-4" />
+            <Plus className="size-[18px] text-white/80" />
             Percakapan baru
-          </Button>
-        </div>
+          </button>
+          <Link href="/dashboard" className="flex h-9 items-center gap-3 rounded-[9px] px-2.5 text-sm text-white/80 transition-colors hover:bg-white/[0.06] hover:text-white">
+            <LayoutDashboard className="size-[18px] text-white/60" />
+            Konsol CS
+          </Link>
+          <Link href="/inbox" className="flex h-9 items-center gap-3 rounded-[9px] px-2.5 text-sm text-white/80 transition-colors hover:bg-white/[0.06] hover:text-white">
+            <Inbox className="size-[18px] text-white/60" />
+            Inbox CS
+          </Link>
+          <Link href="/" className="flex h-9 items-center gap-3 rounded-[9px] px-2.5 text-sm text-white/80 transition-colors hover:bg-white/[0.06] hover:text-white">
+            <PlayCircle className="size-[18px] text-white/60" />
+            Putar ulang intro
+          </Link>
+        </nav>
 
-        <div className="mt-2 px-3">
-          <p className="mb-1.5 px-1 text-xs text-white/62">Mitra</p>
+        <div className="mt-6 px-2">
+          <p className="mb-1.5 px-2.5 text-xs text-white/50">Mitra</p>
           <AppSelect
             ariaLabel="Pilih mitra"
             items={partners.map((p) => ({ id: p.id, label: partnerLabel(p.name), description: partnerNote(p.name) }))}
@@ -451,8 +613,8 @@ function Chat() {
           />
         </div>
 
-        <div className="mt-5 px-3">
-          <p className="mb-1.5 px-1 text-xs text-white/62">Simulasikan sebagai</p>
+        <div className="mt-6 px-2">
+          <p className="mb-1.5 px-2.5 text-xs text-white/50">Simulasikan sebagai</p>
           <div className="space-y-0.5">
             {profiles.map((item) => {
               const active = profile === item.id;
@@ -463,23 +625,24 @@ function Chat() {
                   aria-pressed={active}
                   onClick={() => void createSession(item.id)}
                   disabled={creatingSession || !partnerId}
-                  className="relative flex w-full items-center gap-2.5 rounded-[9px] px-2.5 py-2 text-left transition hover:bg-white/[0.06] disabled:opacity-50"
+                  title={item.hint}
+                  className={`flex h-9 w-full items-center gap-3 rounded-[9px] px-2.5 text-left text-sm transition-colors disabled:opacity-50 ${
+                    active ? "bg-white/[0.08] text-white" : "text-white/80 hover:bg-white/[0.06] hover:text-white"
+                  }`}
                 >
-                  {active && <motion.span layoutId="profile-pill" className="absolute inset-0 rounded-[9px] bg-white/[0.11] ring-1 ring-inset ring-white/10" />}
-                  <span className={`relative size-2 shrink-0 rounded-full ${active ? "bg-mint-strong" : "bg-white/35"}`} />
-                  <span className="relative min-w-0">
-                    <span className={`block text-[13px] ${active ? "font-semibold text-white" : "text-white/80"}`}>{item.label}</span>
-                    <span className="block text-[11px] text-white/62">{item.hint}</span>
-                  </span>
+                  <UserRound className={`size-[18px] ${active ? "text-mint-strong" : "text-white/60"}`} />
+                  <span className="min-w-0 flex-1 truncate">{item.label}</span>
+                  {active && <Check className="size-4 text-mint-strong" />}
                 </button>
               );
             })}
           </div>
           {customerNumber && <DemoCustomerId customerNumber={customerNumber} tone="dark" />}
+          {demoMode && <AfterHoursSwitch on={afterHours} onChange={setAfterHours} tone="dark" />}
         </div>
 
-        <div className="mt-5 flex min-h-0 flex-1 flex-col border-t border-white/[0.08] px-3 pt-4">
-          <p className="mb-1.5 px-1 text-xs text-white/62">Pesan Anda</p>
+        <div className="mt-6 flex min-h-0 flex-1 flex-col px-2">
+          <p className="mb-1.5 px-2.5 text-xs text-white/50">Pesan Anda</p>
           <div className="no-scrollbar space-y-0.5 overflow-y-auto pb-3">
             {customerMessages.slice(-8).reverse().map((message) => (
               <button
@@ -488,28 +651,32 @@ function Chat() {
                 onClick={() => jumpTo(message.id)}
                 title={message.content}
                 aria-label={`Lompat ke pesan: ${message.content}`}
-                className="block w-full truncate rounded-lg px-2.5 py-1.5 text-left text-xs text-white/75 transition hover:bg-white/[0.07] hover:text-white"
+                className="block h-9 w-full truncate rounded-[9px] px-2.5 text-left text-sm leading-9 text-white/80 transition-colors hover:bg-white/[0.06] hover:text-white"
               >
                 {message.content}
               </button>
             ))}
             {customerMessages.length === 0 && (
-              <p className="px-2.5 py-1.5 text-xs leading-5 text-white/62">Belum ada pesan di sesi ini.</p>
+              <p className="px-2.5 py-1.5 text-sm leading-5 text-white/50">Belum ada pesan di sesi ini</p>
             )}
           </div>
         </div>
 
-        <div className="shrink-0 border-t border-white/[0.08] p-3">
-          <p className="px-1 text-[11px] leading-4 text-white/62">
-            Data demo · gunakan data fiktif. Foto & suara hanya diproses sementara.
-          </p>
+        <div className="flex shrink-0 items-center gap-2.5 border-t border-white/[0.08] px-4 py-3" title="Gunakan data fiktif. Foto dan suara hanya diproses sementara">
+          <span className="grid size-7 shrink-0 place-items-center rounded-full bg-mint-strong text-xs font-semibold text-ink" aria-hidden="true">
+            {(profiles.find((p) => p.id === profile)?.label ?? "P").replace("Pelanggan ", "").charAt(0).toUpperCase()}
+          </span>
+          <span className="min-w-0 flex-1 truncate text-sm text-white/85">
+            {profiles.find((p) => p.id === profile)?.label}
+            <span className="text-white/50"> · data demo</span>
+          </span>
         </div>
         </div>
       </motion.aside>
 
       {/* Main chat pane */}
       <main className="flex min-w-0 flex-1 flex-col">
-        <header className="z-10 flex h-14 shrink-0 items-center gap-2.5 border-b border-border bg-surface px-3 sm:h-16 md:px-6">
+        <header className={`z-10 flex h-14 shrink-0 items-center gap-2.5 bg-canvas px-3 md:px-6 ${empty ? "" : "border-b border-border"}`}>
           <Link
             href="/dashboard"
             aria-label="Kembali ke konsol"
@@ -526,7 +693,7 @@ function Chat() {
                 initial={{ opacity: 0, scale: 0.9 }}
                 animate={{ opacity: 1, scale: 1 }}
                 exit={{ opacity: 0, scale: 0.9 }}
-                transition={{ type: "spring", stiffness: 440, damping: 34 }}
+                transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
                 aria-label="Buka sidebar"
                 title="Buka sidebar"
                 className="hidden size-8 shrink-0 items-center justify-center rounded-lg border border-border bg-surface text-text-secondary transition-colors hover:border-accent/40 hover:text-accent lg:inline-flex"
@@ -535,20 +702,12 @@ function Chat() {
               </motion.button>
             )}
           </AnimatePresence>
-          <span className="relative grid size-9 shrink-0 place-items-center rounded-[10px] bg-accent-soft text-accent ring-1 ring-accent/20">
-            <Sparkles className="size-4" />
-            <span
-              className={`absolute -bottom-0.5 -right-0.5 size-2.5 rounded-full border-2 border-white ${
-                status === "BOT" ? "bg-success" : status === "NEEDS_HUMAN" ? "bg-warning" : "bg-accent"
-              }`}
-            />
-          </span>
           <div className="min-w-0 flex-1">
             <p className="truncate text-sm font-semibold text-text-primary">{partnerName}</p>
             <p className="truncate text-[11px] text-text-secondary sm:text-xs">{headerSubtitle}</p>
           </div>
           <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
-            <Pill tone={statusInfo.tone} size="xs" dot pulse={status === "NEEDS_HUMAN"}>
+            <Pill tone={statusInfo.tone} size="xs" dot>
               <span className="sm:hidden">
                 {status === "NEEDS_HUMAN" ? "Ke CS" : status === "HUMAN" ? "CS" : status === "CLOSED" ? "Selesai" : "Bot"}
               </span>
@@ -597,36 +756,70 @@ function Chat() {
         >
           <div className="mx-auto flex min-h-full max-w-[780px] flex-col">
             {visibleMessages.length === 0 ? (
-              <div className="my-auto w-full py-6">
-                <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="mx-auto max-w-[520px] text-center">
-                  <p className="mb-2 text-xs text-text-secondary">Asisten virtual {partnerName}</p>
-                  <h1 className="text-balance font-heading text-[26px] font-medium leading-tight tracking-tight text-text-primary sm:text-3xl md:text-[34px]">
-                    Ada yang bisa kami bantu?
-                  </h1>
-                  <p className="mx-auto mt-2.5 max-w-md text-sm leading-5 text-text-secondary">
-                    Pilih topik di bawah atau tulis pertanyaan Anda sendiri.
-                  </p>
-                </motion.div>
-                <div className="mx-auto mt-7 grid max-w-[620px] gap-2.5 sm:grid-cols-2 sm:gap-3">
-                  {suggestions.map((s, index) => (
-                    <motion.button
-                      key={s.label}
-                      type="button"
-                      initial={{ opacity: 0, y: 8 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      transition={{ delay: 0.06 + index * 0.04 }}
-                      onClick={() => pickSuggestion(s)}
-                      disabled={!conversationId || sending}
-                      className="group flex items-center gap-3.5 rounded-[14px] border border-border bg-surface p-3.5 text-left shadow-soft transition-colors hover:border-accent/40 hover:bg-surface disabled:cursor-not-allowed disabled:opacity-60"
-                    >
-                      <span className="grid size-9 shrink-0 place-items-center rounded-[10px] border border-border bg-canvas text-text-secondary transition-colors group-hover:text-accent">{s.icon}</span>
-                      <span className="min-w-0 flex-1">
-                        <span className="block text-sm font-medium text-text-primary">{s.label}</span>
-                        <span className="mt-0.5 block text-xs text-text-secondary">{s.detail}</span>
-                      </span>
-                      <span className="text-text-secondary transition-transform group-hover:translate-x-0.5 group-hover:text-accent">→</span>
-                    </motion.button>
-                  ))}
+              <div className="my-auto w-full py-6 md:py-10">
+                <motion.h1
+                  initial={{ opacity: 0, y: 8 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
+                  className="flex flex-col items-center justify-center gap-3 text-balance text-center font-heading text-[28px] sm:flex-row font-medium leading-tight tracking-tight text-text-primary sm:text-[34px] md:text-[38px]"
+                >
+                  <span className="grid size-9 shrink-0 place-items-center rounded-[10px] bg-ink font-heading text-sm font-semibold text-mint-strong sm:size-10" aria-hidden="true">
+                    S
+                  </span>
+                  Ada yang bisa kami bantu?
+                </motion.h1>
+
+                <div className="mx-auto mt-7 max-w-[720px]">
+                  {errorAlert}
+                  {composer}
+                  {/* Mitra and profile also live in the sidebar; repeated here when it is hidden (phones, folded sidebar). */}
+                  <div className={`mt-2.5 flex flex-wrap items-center justify-between gap-x-4 gap-y-1 px-1 ${sidebarOpen ? "lg:hidden" : ""}`}>
+                    <AppSelect
+                      ariaLabel="Pilih mitra"
+                      items={partners.map((p) => ({ id: p.id, label: partnerLabel(p.name), description: partnerNote(p.name) }))}
+                      value={partnerId}
+                      onChange={(id) => id && setPartnerId(id)}
+                      isDisabled={partnersLoading || partners.length === 0}
+                      placeholder={partnersLoading ? "Memuat…" : "Pilih mitra"}
+                      className="min-w-0"
+                      triggerClassName="!h-8 !min-w-0 !gap-1.5 !border-0 !bg-transparent !px-2 !text-sm !font-medium !text-text-primary !shadow-none hover:!bg-surface-secondary"
+                    />
+                    <AppSelect
+                      ariaLabel="Simulasikan sebagai"
+                      items={profiles.map((p) => ({ id: p.id, label: p.label, description: p.hint }))}
+                      value={profile}
+                      onChange={(id) => id && id !== profile && void createSession(id)}
+                      isDisabled={creatingSession || !partnerId}
+                      className="min-w-0"
+                      triggerClassName="!h-8 !min-w-0 !gap-1.5 !border-0 !bg-transparent !px-2 !text-sm !font-medium !text-text-secondary !shadow-none hover:!bg-surface-secondary"
+                    />
+                  </div>
+                </div>
+
+                <div className="mx-auto mt-10 max-w-[720px]">
+                  <p className="mb-3 px-1 text-sm text-text-secondary">Mulai dari topik</p>
+                  <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4 sm:gap-3">
+                    {suggestions.map((s, index) => (
+                      <motion.button
+                        key={s.label}
+                        type="button"
+                        initial={{ opacity: 0, y: 8 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        transition={{ delay: 0.06 + index * 0.04, duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
+                        onClick={() => pickSuggestion(s)}
+                        disabled={!conversationId || sending}
+                        className="group flex flex-col overflow-hidden rounded-[14px] border border-border bg-surface text-left transition-colors hover:border-accent/40 disabled:cursor-not-allowed disabled:opacity-60"
+                      >
+                        <span className="flex h-16 items-end bg-canvas px-3.5 pb-2.5 text-text-secondary transition-colors group-hover:text-accent sm:h-20">
+                          <span className="grid size-8 place-items-center rounded-[9px] border border-border bg-surface">{s.icon}</span>
+                        </span>
+                        <span className="block border-t border-border px-3.5 py-2.5">
+                          <span className="block truncate text-sm font-medium text-text-primary">{s.label}</span>
+                          <span className="mt-0.5 block truncate text-xs text-text-secondary">{s.detail}</span>
+                        </span>
+                      </motion.button>
+                    ))}
+                  </div>
                 </div>
                 {(partnersLoading || creatingSession) && (
                   <p className="mt-6 flex items-center justify-center gap-2 text-xs text-text-secondary">
@@ -676,7 +869,7 @@ function Chat() {
                             }`}
                           >
                             {rich ? (
-                              <RichContent message={message} onAction={!isCustomer ? sendAction : undefined} disabled={sending || status !== "BOT" || (index !== lastBotIndex && !isPromo(message))} />
+                              <RichContent message={message} onAction={!isCustomer ? sendAction : undefined} disabled={sending || (status !== "BOT" && !csOpensLabel) || (index !== lastBotIndex && !isPromo(message))} />
                             ) : (
                               <p className="whitespace-pre-wrap">{message.content}</p>
                             )}
@@ -724,7 +917,10 @@ function Chat() {
                     <motion.div initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className="flex justify-center pt-1">
                       <span className="inline-flex items-center gap-2 rounded-full border border-warning-fg/20 bg-warning-bg px-3 py-1.5 text-xs font-medium text-warning-fg">
                         <Headset className="size-3.5" />
-                        {status === "NEEDS_HUMAN" ? "Menghubungkan ke tim CS… bot dijeda." : status === "HUMAN" ? "Anda sedang dilayani tim CS." : "Percakapan selesai."}
+                        {status === "NEEDS_HUMAN" && csOpensLabel
+                          ? `${QUEUED_NEXT_SHIFT} · CS akan membalas ${csOpensLabel}. Bot tetap menjawab info umum.`
+                          : status === "NEEDS_HUMAN"
+                            ? "Menghubungkan ke tim CS… bot dijeda." : status === "HUMAN" ? "Anda sedang dilayani tim CS." : "Percakapan selesai."}
                       </span>
                     </motion.div>
                   )}
@@ -734,8 +930,9 @@ function Chat() {
           </div>
         </div>
 
-        {/* Floating studio composer + quick prompt chips */}
-        <div className="relative shrink-0 bg-gradient-to-t from-canvas via-canvas/95 to-transparent px-4 pb-[max(0.875rem,env(safe-area-inset-bottom))] pt-2 md:px-8 md:pb-5">
+        {/* Docked composer + quick prompt chips (the welcome screen shows the composer in the middle) */}
+        {!empty && (
+        <div className="relative shrink-0 bg-canvas px-4 pb-[max(0.875rem,env(safe-area-inset-bottom))] pt-2 md:px-8 md:pb-5">
           <AnimatePresence>
             {showScrollBottom && visibleMessages.length > 0 && (
               <motion.button
@@ -773,103 +970,12 @@ function Chat() {
                 ))}
               </div>
             )}
-            <AnimatePresence>
-              {error && (
-                <motion.div
-                  role="alert"
-                  initial={{ opacity: 0, y: 4 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0 }}
-                  className="mb-2.5 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-danger-fg/20 bg-danger-bg px-3 py-2 text-xs text-danger-fg"
-                >
-                  <span>{error}</span>
-                  {partnerError ? (
-                    <Button size="sm" variant="secondary" onPress={reloadPartners}>Coba lagi</Button>
-                  ) : (
-                    sessionFailure?.partnerId === partnerId && (
-                      <Button size="sm" variant="secondary" onPress={() => void createSession(profile)}>Buat percakapan lagi</Button>
-                    )
-                  )}
-                </motion.div>
-              )}
-            </AnimatePresence>
-            <form
-              onSubmit={submitMessage}
-              className="rounded-2xl border border-border bg-surface p-1.5 shadow-soft transition focus-within:border-accent focus-within:ring-2 focus-within:ring-accent/15"
-            >
-              <div className="flex items-center gap-1">
-                <Button
-                  type="button"
-                  isIconOnly
-                  variant="ghost"
-                  aria-label="Lampirkan foto"
-                  isDisabled={!conversationId || sending || recording != null}
-                  onPress={() => fileRef.current?.click()}
-                  className="shrink-0 rounded-xl text-text-secondary"
-                >
-                  <Paperclip className="size-4" />
-                </Button>
-                <input
-                  ref={fileRef}
-                  type="file"
-                  suppressHydrationWarning
-                  accept="image/*,audio/*"
-                  className="hidden"
-                  onChange={(event) => {
-                    const file = event.target.files?.[0];
-                    if (file) void sendMedia(file);
-                    event.currentTarget.value = "";
-                  }}
-                />
-                {recording != null ? (
-                  <div className="flex min-w-0 flex-1 items-center gap-2 px-2 text-sm tabular-nums text-danger-fg">
-                    <span className="size-2 rounded-full bg-danger" />
-
-                    Merekam… {String(Math.floor(recording / 60)).padStart(2, "0")}:{String(recording % 60).padStart(2, "0")}
-                  </div>
-                ) : (
-                  <Input
-                    ref={inputRef}
-                    aria-label="Tulis pesan"
-                    suppressHydrationWarning
-                    value={text}
-                    onChange={(event) => setText(event.target.value)}
-                    placeholder={status === "BOT" ? "Tulis pesan untuk SevaAI…" : "Tulis pesan untuk tim CS…"}
-                    disabled={!conversationId}
-                    className="min-w-0 flex-1 border-0 bg-transparent shadow-none focus:ring-0"
-                  />
-                )}
-                <Button
-                  type="button"
-                  isIconOnly
-                  variant={recording != null ? "danger" : "ghost"}
-                  aria-label={recording != null ? "Hentikan dan kirim rekaman" : "Rekam voice note"}
-                  isDisabled={!conversationId || sending}
-                  onPress={recording != null ? stopRecording : startRecording}
-                  className={`shrink-0 rounded-xl ${recording != null ? "" : "text-text-secondary"}`}
-                >
-                  {recording != null ? <Square className="size-3.5 fill-current" /> : <Mic className="size-4" />}
-                </Button>
-                <Button
-                  type="submit"
-                  isIconOnly
-                  variant="primary"
-                  aria-label="Kirim pesan"
-                  isDisabled={!conversationId || !text.trim() || sending || recording != null}
-                  className="shrink-0 rounded-xl"
-                >
-                  {sending ? <Spinner size="sm" color="current" /> : <ArrowUp className="size-4" />}
-                </Button>
-              </div>
-            </form>
-            <p className="mt-2 flex items-center justify-center gap-2 text-center text-[11px] leading-4 text-text-secondary">
-              <span>SevaAI dapat keliru. Informasi penting dikonfirmasi oleh tim CS.</span>
-              <span className="hidden items-center gap-1 md:inline-flex">
-                <span className="kbd-chip">Enter</span> kirim
-              </span>
-            </p>
+            {errorAlert}
+            {composer}
+            <p className="mt-2 text-center text-[11px] leading-4 text-text-secondary">SevaAI dapat keliru. Informasi penting dikonfirmasi oleh tim CS</p>
           </div>
         </div>
+        )}
       </main>
 
       {/* Mobile settings bottom sheet */}
@@ -962,6 +1068,7 @@ function Chat() {
               </div>
 
               {customerNumber && <DemoCustomerId customerNumber={customerNumber} tone="light" />}
+              {demoMode && <AfterHoursSwitch on={afterHours} onChange={setAfterHours} tone="light" />}
 
 
               <Button
