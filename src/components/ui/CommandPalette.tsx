@@ -20,6 +20,7 @@ import {
 } from "lucide-react";
 import { usePartner } from "@/hooks/usePartner";
 import { useSidebar } from "@/hooks/useSidebar";
+import { partnerLabel } from "@/lib/format";
 
 type CommandItem = {
   id: string;
@@ -80,7 +81,7 @@ export default function CommandPalette({
     const partnerItems: CommandItem[] = partners.map((p) => ({
       id: `partner-${p.id}`,
       group: "Mitra",
-      label: p.name,
+      label: partnerLabel(p.name),
       hint: p.id === partnerId ? "Aktif" : "Ganti mitra",
       icon: <Building2 className="size-4" />,
       run: () => {
@@ -152,7 +153,7 @@ export default function CommandPalette({
           exit={{ opacity: 0 }}
           transition={{ duration: 0.14 }}
         >
-          <div className="absolute inset-0 bg-ink/50 backdrop-blur-xs" onClick={onClose} aria-hidden="true" />
+          <div className="absolute inset-0 bg-ink/50" onClick={onClose} aria-hidden="true" />
           <motion.div
             role="dialog"
             aria-modal="true"
@@ -192,7 +193,7 @@ export default function CommandPalette({
               ) : (
                 groups.map(([groupName, entries]) => (
                   <div key={groupName} className="mb-2 last:mb-0">
-                    <p className="px-2.5 pb-1 pt-1.5 text-[10px] font-semibold uppercase tracking-[0.1em] text-text-secondary">
+                    <p className="px-2.5 pb-1 pt-1.5 text-xs font-medium text-text-secondary">
                       {groupName}
                     </p>
                     {entries.map(({ item, flatIndex }) => {

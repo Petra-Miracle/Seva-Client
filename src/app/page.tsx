@@ -28,21 +28,21 @@ const ACTS = [
   {
     id: 0,
     label: "Gangguan terdeteksi",
-    title: "Internet tiba-tiba terputus?",
+    title: "Internet tiba‑tiba terputus?",
     subtitle: "Lampu LOS merah menyala di router. Pelanggan tak perlu bingung mencari nomor CS.",
     chip: "Babak 1 · Kendala",
   },
   {
     id: 1,
     label: "Tanya ke SevaAI",
-    title: "Cukup ceritakan lewat chat.",
+    title: "Cukup ceritakan lewat chat",
     subtitle: "Tulis keluhan dengan bahasa sehari-hari, kirim foto router, atau rekam voice note.",
     chip: "Babak 2 · Melapor",
   },
   {
     id: 2,
     label: "Solusi otomatis",
-    title: "Cek area & tiket dibuat seketika.",
+    title: "Gangguan dicek, tiket langsung dibuat",
     subtitle: "SevaAI mendeteksi gangguan sekitar dan langsung membuat tiket tanpa antre.",
     chip: "Babak 3 · Ditangani",
   },
@@ -86,25 +86,7 @@ function TypewriterText({ text, active }: { text: string; active: boolean }) {
 function StoryStage({ act }: { act: number }) {
   return (
     <div className="relative mx-auto w-full max-w-[560px]">
-      {/* Subtle floating stat badges on desktop for flagship depth */}
-      <motion.div
-        animate={{ y: [0, -4, 0] }}
-        transition={{ duration: 4.2, repeat: Infinity, ease: "easeInOut" }}
-        className="pointer-events-none absolute -left-5 -top-4 z-20 hidden items-center gap-1.5 rounded-full border border-white/15 bg-ink/90 px-3 py-1 text-[11px] font-medium text-white shadow-lg backdrop-blur-md xl:inline-flex"
-      >
-        <span className="size-1.5 rounded-full bg-mint-strong" />
-        Respon instan 24/7
-      </motion.div>
-      <motion.div
-        animate={{ y: [0, 4, 0] }}
-        transition={{ duration: 4.8, repeat: Infinity, ease: "easeInOut", delay: 0.6 }}
-        className="pointer-events-none absolute -bottom-3 -right-4 z-20 hidden items-center gap-1.5 rounded-full border border-mint-strong/30 bg-ink/90 px-3 py-1 text-[11px] font-medium text-mint-strong shadow-lg backdrop-blur-md xl:inline-flex"
-      >
-        <TicketCheck className="size-3.5" />
-        Deteksi area &amp; auto-tiket
-      </motion.div>
-
-      <div className="relative overflow-hidden rounded-2xl border border-white/15 bg-white/[0.05] p-5 shadow-[0_32px_80px_-24px_rgba(0,0,0,0.6),inset_0_1px_0_rgba(255,255,255,0.12)] backdrop-blur-xl sm:p-6">
+      <div className="relative overflow-hidden rounded-2xl border border-white/10 bg-[#0f2b31] p-5 shadow-[0_24px_60px_-28px_rgb(0_0_0/0.55)] sm:p-6">
         {/* Top stage chrome */}
         <div className="flex items-center justify-between gap-2 border-b border-white/10 pb-3.5">
           <div className="flex items-center gap-1.5">
@@ -115,7 +97,7 @@ function StoryStage({ act }: { act: number }) {
           <span className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-white/[0.06] px-2.5 py-0.5 text-[11px] font-medium text-white/80">
             <span
               className={`size-1.5 rounded-full ${
-                act === 0 ? "bg-[#f87171] animate-pulse" : act === 1 ? "bg-[#fbbf24]" : "bg-mint-strong"
+                act === 0 ? "bg-[#f87171]" : act === 1 ? "bg-[#fbbf24]" : "bg-mint-strong"
               }`}
             />
             {ACTS[act].chip}
@@ -219,7 +201,7 @@ function StoryStage({ act }: { act: number }) {
                   </g>
                 </svg>
 
-                <p className="mt-1 text-[11px] font-medium uppercase tracking-[0.12em] text-white/62">
+                <p className="mt-1 text-xs text-white/62">
                   Sinyal fiber terputus · LOS merah aktif
                 </p>
               </motion.div>
@@ -249,14 +231,14 @@ function StoryStage({ act }: { act: number }) {
 
                 {/* Signal pulse flying from customer message to SevaAI */}
                 <div className="relative flex items-center justify-between px-4 py-3">
-                  <span className="grid size-10 place-items-center rounded-xl border border-white/15 bg-white/[0.08] text-xs font-bold text-white">
+                  <span className="grid size-10 place-items-center rounded-xl border border-white/15 bg-white/[0.08] text-xs font-semibold text-white">
                     Anda
                   </span>
                   <div className="relative mx-3 h-px flex-1 bg-white/15">
                     <motion.span
                       animate={{ left: ["0%", "96%"], opacity: [0, 1, 0] }}
                       transition={{ duration: 1.05, repeat: Infinity, ease: "easeInOut" }}
-                      className="absolute -top-1.5 size-3 rounded-full bg-mint-strong shadow-[0_0_12px_2px_rgba(110,231,200,0.8)]"
+                      className="absolute -top-1 size-2 rounded-full bg-mint-strong"
                     />
                   </div>
                   <span className="grid size-10 place-items-center rounded-xl border border-mint-strong/40 bg-mint-strong/15 text-mint-strong">
@@ -299,7 +281,7 @@ function StoryStage({ act }: { act: number }) {
                   className="rounded-xl border border-[#fbbf24]/30 bg-[#fbbf24]/10 p-3.5"
                 >
                   <div className="flex items-center justify-between gap-2">
-                    <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.06em] text-[#fde68a]">
+                    <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[#fde68a]">
                       <RadioTower className="size-3.5" /> Gangguan area terdeteksi
                     </span>
                     <span className="rounded-full bg-[#fbbf24]/20 px-2 py-0.5 text-[10px] font-semibold text-[#fde68a]">
@@ -317,10 +299,10 @@ function StoryStage({ act }: { act: number }) {
                   className="rounded-xl border border-mint-strong/35 bg-accent/35 p-3.5"
                 >
                   <div className="flex items-center justify-between gap-2">
-                    <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.06em] text-mint-strong">
+                    <span className="inline-flex items-center gap-1.5 text-xs font-medium text-mint-strong">
                       <TicketCheck className="size-3.5" /> Tiket otomatis dibuat
                     </span>
-                    <span className="font-mono text-xs font-bold text-white">#A84F2C</span>
+                    <span className="font-mono text-xs font-semibold text-white">#A84F2C</span>
                   </div>
                   <p className="mt-1.5 text-xs leading-5 text-white/85">
                     Anda akan langsung diberi tahu begitu jaringan kembali normal — tanpa perlu menunggu antrean CS.
@@ -415,26 +397,6 @@ export default function OpeningPage() {
 
   return (
     <div className="relative flex min-h-dvh flex-col overflow-hidden bg-ink text-white">
-      {/* Subtle animated ambient background */}
-      <div aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden">
-        <motion.div
-          animate={{ scale: [1, 1.08, 1], opacity: [0.3, 0.45, 0.3] }}
-          transition={{ duration: 9, repeat: Infinity, ease: "easeInOut" }}
-          className="absolute -left-40 -top-40 size-[540px] rounded-full bg-[radial-gradient(circle,rgba(110,231,200,0.3),transparent_65%)] blur-2xl"
-        />
-        <motion.div
-          animate={{ scale: [1.04, 0.96, 1.04], opacity: [0.22, 0.34, 0.22] }}
-          transition={{ duration: 11, repeat: Infinity, ease: "easeInOut" }}
-          className="absolute -bottom-48 -right-40 size-[560px] rounded-full bg-[radial-gradient(circle,rgba(15,118,110,0.5),transparent_65%)] blur-2xl"
-        />
-        <div
-          className="absolute inset-0 opacity-[0.1]"
-          style={{
-            backgroundImage: "radial-gradient(rgba(184,241,223,0.45) 1px, transparent 1px)",
-            backgroundSize: "28px 28px",
-          }}
-        />
-      </div>
 
       {/* Top minimal bar */}
       <header className="relative z-10 flex h-16 shrink-0 items-center justify-between px-5 sm:px-8 lg:px-12">
@@ -472,10 +434,10 @@ export default function OpeningPage() {
                   key={item.id}
                   type="button"
                   onClick={() => jumpToAct(item.id)}
-                  className={`rounded-full px-2.5 py-1 text-[11px] font-semibold transition-colors ${
+                  className={`rounded-full px-2.5 py-1 font-mono text-[11px] tabular-nums transition-colors ${
                     act === item.id
-                      ? "bg-mint-strong/20 text-mint-strong ring-1 ring-mint-strong/35"
-                      : "bg-white/[0.06] text-white/65 hover:bg-white/[0.1] hover:text-white"
+                      ? "bg-white/[0.14] text-white"
+                      : "text-white/55 hover:bg-white/[0.08] hover:text-white"
                   }`}
                 >
                   0{item.id + 1}
@@ -495,7 +457,7 @@ export default function OpeningPage() {
                   exit={{ opacity: 0, y: -10 }}
                   transition={{ duration: 0.35, ease }}
                 >
-                  <h1 className="font-heading text-[34px] font-semibold leading-[1.1] tracking-tight text-white sm:text-5xl">
+                  <h1 className="text-balance font-heading text-[34px] font-medium leading-[1.1] tracking-tight text-white sm:text-5xl">
                     {ACTS[act].title}
                   </h1>
                   <p className="mt-4 max-w-lg text-sm leading-6 text-white/75 sm:text-base sm:leading-7">
@@ -509,14 +471,14 @@ export default function OpeningPage() {
               <Button
                 size="lg"
                 onPress={goChat}
-                className="group h-12 rounded-xl bg-mint px-6 text-sm font-semibold text-ink shadow-[0_14px_34px_-12px_rgba(110,231,200,0.75)] transition-transform duration-200 hover:-translate-y-0.5 hover:bg-white"
+                className="group h-11 rounded-xl bg-mint px-5 text-sm font-medium text-ink transition-colors hover:bg-white active:scale-[0.98]"
               >
                 <MessageCircle className="size-4" />
-                Lanjut ke Chat Sekarang
-                <ArrowRight className="size-4 transition-transform duration-200 group-hover:translate-x-1" />
+                Mulai chat
+                <ArrowRight className="size-4 transition-transform duration-200 group-hover:translate-x-0.5" />
               </Button>
               <span className="text-center text-xs text-white/62 sm:text-left">
-                Mode tamu · langsung terhubung
+                Tanpa daftar, langsung sebagai pelanggan demo
               </span>
             </div>
           </div>
@@ -529,14 +491,15 @@ export default function OpeningPage() {
       {/* Bottom full-width auto-advance progress bar */}
       <footer className="relative z-10 border-t border-white/[0.08] px-5 py-3.5 sm:px-8 lg:px-12">
         <div className="mb-2 flex items-center justify-between text-[11px] text-white/62">
-          <span>SevaAI · Asisten Layanan Internet</span>
-          <button type="button" onClick={goChat} className="font-semibold text-mint-strong hover:underline">
-            Lewati intro →
+          <span>SevaAI · asisten purna jual internet rumah</span>
+          <button type="button" onClick={goChat} className="font-medium text-white/80 hover:text-white">
+            Lewati intro
           </button>
         </div>
         <div className="h-1 w-full overflow-hidden rounded-full bg-white/10">
           <motion.div
-            className="h-full rounded-full bg-gradient-to-r from-accent via-mint-strong to-mint"
+            className="h-full rounded-full bg-mint-strong"
+
             style={{ width: `${progressPct}%` }}
             transition={{ ease: "linear", duration: 0.06 }}
           />

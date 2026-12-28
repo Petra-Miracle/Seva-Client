@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { Button } from "@heroui/react";
-import { CalendarClock, Check, CheckCircle2, CircleSlash, Clock3, Gauge, Image as ImageIcon, MapPin, Mic, RadioTower, Receipt, Wrench } from "lucide-react";
+import { CalendarClock, Check, CheckCircle2, CircleSlash, Clock3, Gauge, Image as ImageIcon, MapPin, Megaphone, Mic, RadioTower, Receipt, Wrench } from "lucide-react";
 import Pill from "@/components/ui/Pill";
 import { fullDate, INVOICE_STATUS, rupiah, TICKET_CATEGORY, TICKET_PRIORITY, TICKET_STATUS } from "@/lib/format";
 
@@ -33,6 +33,8 @@ type Payload = {
   title?: string;
   startedAt?: string;
   estimatedRestoreAt?: string | null;
+  /** Campaign template category; MARKETING messages carry the "Berhenti promo" button. */
+  category?: string;
 };
 
 const dayTime = new Intl.DateTimeFormat("id-ID", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
@@ -45,7 +47,7 @@ function SlotCard({ interactive, disabled, onAction }: { interactive: boolean; d
   const [date] = useState(() => new Date(Date.now() + 3 * 86400000));
   return (
     <div className="min-w-[220px]">
-      <p className="mb-2 flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.06em] text-text-secondary">
+      <p className="mb-2 flex items-center gap-1.5 text-xs font-medium text-text-secondary">
         <CalendarClock className="size-3.5" /> Jadwal pemasangan
       </p>
       <div className="rounded-xl border border-accent/25 bg-accent-soft/60 p-3">
@@ -78,7 +80,7 @@ const toButton = (b: string | { id: string; label: string }) =>
 export function isRich(message: ChatMessage) {
   const p = payloadOf(message);
   return (
-    (message.type === "BUTTONS" && Array.isArray(p.buttons)) ||
+    ((message.type === "BUTTONS" || message.type === "TEMPLATE") && Array.isArray(p.buttons)) ||
     p.template === "outage_notice" ||
     (message.type === "CARD" && (p.areas || p.packages || p.slots || p.invoice || p.ticket)) ||
     (message.sender === "CUSTOMER" && (message.type === "IMAGE" || message.type === "AUDIO"))
@@ -120,7 +122,7 @@ export default function RichContent({
     return (
       <div className="min-w-[230px] max-w-sm">
         <div className="mb-2 flex items-center justify-between gap-3">
-          <p className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.06em] text-warning-fg">
+          <p className="flex items-center gap-1.5 text-xs font-medium text-warning-fg">
             <RadioTower className="size-3.5" /> Info gangguan area
           </p>
           <Pill tone="warning" size="xs" dot>Sedang ditangani</Pill>
@@ -141,11 +143,17 @@ export default function RichContent({
     );
   }
 
-  if (message.type === "BUTTONS" && Array.isArray(p.buttons)) {
+  // Campaign and outage templates carry buttons too ("Berhenti promo", "Sudah lancar"), so they render the same way.
+  if ((message.type === "BUTTONS" || message.type === "TEMPLATE") && Array.isArray(p.buttons)) {
     return (
       <div>
+        {p.category === "MARKETING" && (
+          <p className="mb-1.5 flex items-center gap-1.5 text-xs font-medium text-text-secondary">
+            <Megaphone className="size-3.5" /> Info promo
+          </p>
+        )}
         {p.template === "outage_resolved" && (
-          <p className="mb-1.5 flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.06em] text-success-fg">
+          <p className="mb-1.5 flex items-center gap-1.5 text-xs font-medium text-success-fg">
             <CheckCircle2 className="size-3.5" /> Jaringan pulih
           </p>
         )}
@@ -178,7 +186,7 @@ export default function RichContent({
     const areas = p.areas;
     return (
       <div className="min-w-[220px]">
-        <p className="mb-2 flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.06em] text-text-secondary">
+        <p className="mb-2 flex items-center gap-1.5 text-xs font-medium text-text-secondary">
           <MapPin className="size-3.5" /> Area layanan
         </p>
         <ul className="space-y-1.5">
@@ -206,14 +214,12 @@ export default function RichContent({
     const packages = p.packages;
     return (
       <div>
-        <p className="mb-2 text-[11px] font-semibold uppercase tracking-[0.06em] text-text-secondary">Pilihan paket</p>
+        <p className="mb-2 text-xs font-medium text-text-secondary">Pilihan paket</p>
         <div className="grid gap-2 sm:grid-cols-2">
           {packages.map((pkg, index) => (
-            <div key={pkg.id} className={`relative rounded-xl border p-3 ${index === 1 ? "border-accent/45 bg-accent-soft/50" : "border-border bg-white"}`}>
-              <div className="flex items-start justify-between gap-2">
-                <p className="font-heading text-sm font-semibold text-text-primary">{pkg.name}</p>
-                {index === 1 && <Pill tone="accent" size="xs">Populer</Pill>}
-              </div>
+            <div key={pkg.id} className="relative rounded-xl border border-border bg-white p-3">
+
+              <p className="font-heading text-sm font-medium text-text-primary">{pkg.name}</p>
               <p className="mt-0.5 flex items-center gap-1 text-xs tabular-nums text-text-secondary">
                 <Gauge className="size-3.5" /> {pkg.speedMbps} Mbps
               </p>
@@ -249,7 +255,7 @@ export default function RichContent({
     return (
       <div className="min-w-[230px]">
         <div className="mb-2.5 flex items-center justify-between gap-3">
-          <p className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.06em] text-text-secondary">
+          <p className="flex items-center gap-1.5 text-xs font-medium text-text-secondary">
             <Receipt className="size-3.5" /> Tagihan {p.invoice.period}
           </p>
           <Pill tone={status.tone} size="xs">{status.label}</Pill>
@@ -267,7 +273,7 @@ export default function RichContent({
     const priority = p.ticket.priority ? TICKET_PRIORITY[p.ticket.priority] ?? { label: p.ticket.priority, tone: "neutral" as const } : null;
     return (
       <div className="min-w-[220px]">
-        <p className="mb-2 flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.06em] text-text-secondary">
+        <p className="mb-2 flex items-center gap-1.5 text-xs font-medium text-text-secondary">
           <Wrench className="size-3.5" /> Tiket laporan
         </p>
         <p className="font-mono text-base font-semibold tabular-nums text-text-primary">#{String(p.ticket.id).slice(-6).toUpperCase()}</p>

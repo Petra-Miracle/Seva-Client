@@ -3,12 +3,11 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { Card } from "@heroui/react";
-import { BookOpenText, CalendarRange, ChevronDown, Gauge, Package, Search, Sparkles, Wrench } from "lucide-react";
+import { BookOpenText, CalendarRange, ChevronDown, Gauge, Package, Search, Wrench } from "lucide-react";
 import { usePartner } from "@/hooks/usePartner";
 import { api, errorMessage } from "@/lib/api";
 import { rupiah } from "@/lib/format";
 import PageHeader from "@/components/ui/PageHeader";
-import Pill from "@/components/ui/Pill";
 import SearchField from "@/components/ui/SearchField";
 import { SegmentedControl, SpotlightCard, Stagger, StaggerItem } from "@/components/ui/motion";
 import { EmptyState, ErrorBanner, SkeletonGridCards, SkeletonRows } from "@/components/ui/States";
@@ -17,16 +16,17 @@ type Faq = { id: string; category: string; question: string; answer: string; key
 type Pkg = { id: string; name: string; speedMbps: number; monthlyPrice: number; installFee: number; contractMonths?: number };
 type Tab = "faq" | "pkg";
 
-function FaqItem({ faq, open, onToggle }: { faq: Faq; open: boolean; onToggle: () => void }) {
+function FaqItem({ faq, open, onToggle, showCategory }: { faq: Faq; open: boolean; onToggle: () => void; showCategory: boolean }) {
   return (
-    <div className={`overflow-hidden rounded-xl border bg-surface transition-colors ${open ? "border-accent/40 shadow-soft" : "border-border hover:border-text-secondary/30"}`}>
+    <div className={`transition-colors ${open ? "bg-canvas/60" : "hover:bg-canvas/40"}`}>
       <button
         type="button"
         onClick={onToggle}
         aria-expanded={open}
-        className="flex w-full items-start gap-3 px-4 py-3.5 text-left outline-none focus-visible:ring-2 focus-visible:ring-accent/40"
+        className="flex w-full items-start gap-3 px-4 py-3.5 text-left outline-none focus-visible:bg-canvas focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent/40"
       >
         <span className="min-w-0 flex-1 text-sm font-medium text-text-primary">{faq.question}</span>
+        {showCategory && <span className="mt-0.5 hidden shrink-0 text-xs text-text-secondary sm:inline">{faq.category}</span>}
         <motion.span animate={{ rotate: open ? 180 : 0 }} transition={{ duration: 0.2 }} className="mt-0.5 shrink-0 text-text-secondary">
           <ChevronDown className="size-4" />
         </motion.span>
@@ -39,7 +39,7 @@ function FaqItem({ faq, open, onToggle }: { faq: Faq; open: boolean; onToggle: (
             exit={{ height: 0, opacity: 0 }}
             transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
           >
-            <div className="border-t border-border/70 px-4 pb-4 pt-3">
+            <div className="px-4 pb-4">
               <p className="whitespace-pre-line text-sm leading-6 text-text-secondary">{faq.answer}</p>
               {faq.keywords && faq.keywords.length > 0 && (
                 <div className="mt-3 flex flex-wrap gap-1.5">
@@ -100,9 +100,9 @@ function Knowledge({ partnerId }: { partnerId: string }) {
   return (
     <div className="space-y-5">
       <PageHeader
-        eyebrow="Sumber jawaban bot"
-        title="Knowledge base"
-        description="FAQ dan katalog paket yang dipakai bot dan AI untuk menjawab pelanggan. Pertanyaan di luar daftar ini diserahkan ke CS."
+        title="Knowledge"
+        description="FAQ dan paket yang dipakai bot dan AI untuk menjawab. Pertanyaan di luar daftar ini diserahkan ke CS"
+
         actions={
           <SegmentedControl<Tab>
             id="knowledge-tab"
@@ -137,7 +137,7 @@ function Knowledge({ partnerId }: { partnerId: string }) {
                 onChange={setQuery}
                 placeholder="Cari pertanyaan…"
               />
-              <p className="mb-2 mt-4 px-1 text-[11px] font-semibold uppercase tracking-[0.08em] text-text-secondary">Kategori</p>
+              <p className="mb-2 mt-4 px-1 text-xs font-medium text-text-secondary">Kategori</p>
               <div className="flex flex-wrap gap-1 lg:flex-col">
                 {["ALL", ...categories].map((c) => {
                   const active = category === c;
@@ -167,18 +167,23 @@ function Knowledge({ partnerId }: { partnerId: string }) {
                   <EmptyState icon={<Search className="size-5" />} title="Tidak ada FAQ yang cocok" description="Pertanyaan seperti ini akan diserahkan bot ke CS." />
                 </Card>
               )}
-              <Stagger className="space-y-2.5" key={`${category}:${query}`}>
-                {visibleFaqs.map((f) => (
-                  <StaggerItem key={f.id}>
-                    {category === "ALL" && (
-                      <div className="mb-1">
-                        <Pill tone="accent" size="xs">{f.category}</Pill>
-                      </div>
-                    )}
-                    <FaqItem faq={f} open={openId === f.id} onToggle={() => setOpenId(openId === f.id ? null : f.id)} />
-                  </StaggerItem>
-                ))}
-              </Stagger>
+              {visibleFaqs.length > 0 && (
+                <Card className="overflow-hidden rounded-[14px] border border-border bg-surface p-0 shadow-soft">
+                  <Stagger className="divide-y divide-border" key={`${category}:${query}`}>
+                    {visibleFaqs.map((f) => (
+                      <StaggerItem key={f.id}>
+                        <FaqItem
+                          faq={f}
+                          showCategory={category === "ALL"}
+                          open={openId === f.id}
+                          onToggle={() => setOpenId(openId === f.id ? null : f.id)}
+                        />
+                      </StaggerItem>
+                    ))}
+                  </Stagger>
+                </Card>
+              )}
+
             </div>
           </motion.div>
         ) : (
@@ -200,18 +205,15 @@ function Knowledge({ partnerId }: { partnerId: string }) {
                 const featured = sortedPackages.length >= 3 && index === 1;
                 return (
                   <StaggerItem key={p.id} className="h-full">
-                    <SpotlightCard className={`h-full ${featured ? "border-accent/50 ring-1 ring-accent/15" : ""}`}>
+                    <SpotlightCard className={`h-full ${featured ? "border-accent/40" : ""}`}>
                       <div className="p-5 sm:p-6">
                         <div className="flex items-start justify-between gap-3">
                           <p className="font-heading text-base font-semibold text-text-primary">{p.name}</p>
-                          {featured && (
-                            <Pill tone="accent" size="xs">
-                              <Sparkles className="size-3" /> Populer
-                            </Pill>
-                          )}
+
                         </div>
                         <div className="mt-4 flex items-baseline gap-1">
-                          <span className={`font-heading text-3xl font-semibold tabular-nums tracking-tight ${featured ? "text-accent" : "text-text-primary"}`}>
+                          <span className="font-heading text-3xl font-medium tabular-nums tracking-tight text-text-primary">
+
                             {rupiah(p.monthlyPrice)}
                           </span>
                           <span className="text-xs text-text-secondary">/bulan</span>

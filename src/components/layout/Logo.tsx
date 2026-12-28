@@ -1,6 +1,6 @@
 export function Logo({ compact = false, tone = "light" }: { compact?: boolean; tone?: "light" | "dark" }) {
   return (
-    <span className="flex items-center gap-2.5 font-heading text-[17px] font-bold tracking-tight">
+    <span className="flex items-center gap-2.5 font-heading text-[17px] font-semibold tracking-tight">
       <span
         className={`relative grid size-8 place-items-center overflow-hidden rounded-[9px] text-xs font-black ${
           tone === "dark"

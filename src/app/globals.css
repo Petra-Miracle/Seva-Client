@@ -53,10 +53,11 @@
   --color-chat-customer: #0b2228;
   --color-stage-acquire-fg: #0f766e;
   --color-stage-acquire-bg: #e6f4f2;
-  --color-stage-serve-fg: #1d4ed8;
-  --color-stage-serve-bg: #eff6ff;
-  --color-stage-retain-fg: #7e22ce;
-  --color-stage-retain-bg: #faf5ff;
+  /* Stages read apart by label, not by hue: serve and retain sit on the neutral ramp beside the teal accent. */
+  --color-stage-serve-fg: #3d5a60;
+  --color-stage-serve-bg: #eef3f3;
+  --color-stage-retain-fg: #7a5b14;
+  --color-stage-retain-bg: #f8f2e3;
   --color-sender-bot-fg: #475467;
   --color-sender-bot-bg: #f1f5f4;
   --font-heading: var(--font-space-grotesk), ui-sans-serif, system-ui, sans-serif;
@@ -67,17 +68,14 @@
   --shadow-soft: 0 1px 2px rgba(11, 34, 40, 0.04);
   --shadow-lift: 0 4px 14px -4px rgba(11, 34, 40, 0.1), 0 1px 2px rgba(11, 34, 40, 0.04);
   --animate-shimmer: shimmer 2.2s linear infinite;
-  --animate-float: float 6s ease-in-out infinite;
+
   --animate-pulse-ring: pulse-ring 1.8s cubic-bezier(0.2, 0.6, 0.4, 1) infinite;
 
   @keyframes shimmer {
     from { background-position: 200% 0; }
     to { background-position: -200% 0; }
   }
-  @keyframes float {
-    0%, 100% { transform: translateY(0); }
-    50% { transform: translateY(-6px); }
-  }
+
   @keyframes pulse-ring {
     0% { box-shadow: 0 0 0 0 color-mix(in oklab, currentColor 45%, transparent); }
     100% { box-shadow: 0 0 0 8px transparent; }
@@ -92,10 +90,7 @@ body {
 body {
   margin: 0;
   background-color: var(--background);
-  background-image:
-    radial-gradient(960px 420px at 14% -8%, rgba(15, 118, 110, 0.065), transparent 62%),
-    radial-gradient(760px 360px at 92% -4%, rgba(29, 78, 216, 0.045), transparent 60%);
-  background-attachment: fixed;
+
   color: var(--foreground);
   font-family: var(--font-body);
   -webkit-font-smoothing: antialiased;
@@ -143,12 +138,6 @@ body {
   -webkit-backdrop-filter: saturate(140%) blur(10px);
 }
 
-@utility text-gradient {
-  background-image: linear-gradient(120deg, #0b2228 0%, #0f766e 60%, #14b8a6 100%);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-}
 
 @utility shimmer-bg {
   background-image: linear-gradient(90deg, #e8eeed 0%, #f6f8f9 45%, #e8eeed 90%);

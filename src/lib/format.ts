@@ -175,3 +175,19 @@ export function maskedNote(payload: unknown): string | null {
   if (Array.isArray(p.redacted) && p.redacted.length) return "Data sensitif disamarkan";
   return null;
 }
+
+/**
+ * Seeded partner names end in a note like "(data publik, demo)". Every screen already marks the data as
+ * demo, so interface text shows the bare name; partnerNote() returns the rest for a quiet second line.
+ */
+export function partnerLabel(name?: string | null): string {
+  if (!name) return "";
+  return name.replace(/\s*\([^)]*\)\s*$/, "").trim() || name;
+}
+
+export function partnerNote(name?: string | null): string | undefined {
+  const match = name?.match(/\(([^)]*)\)\s*$/);
+  if (!match) return undefined;
+  const note = match[1].replace(/,?\s*demo\s*$/i, "").trim();
+  return note ? note.charAt(0).toUpperCase() + note.slice(1) : undefined;
+}

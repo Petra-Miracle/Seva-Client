@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { Button, Card, Spinner, toast } from "@heroui/react";
-import { CheckCircle2, CircleDot, Clock3, PlayCircle, TicketX, Wrench } from "lucide-react";
+import { CheckCircle2, PlayCircle, TicketX } from "lucide-react";
 import { usePartner } from "@/hooks/usePartner";
 import { useInterval } from "@/hooks/useInterval";
 import { api, errorMessage } from "@/lib/api";
@@ -137,29 +137,29 @@ function Tickets({ partnerId }: { partnerId: string }) {
   return (
     <div className="space-y-5">
       <PageHeader
-        eyebrow="Layani"
-        title="Tiket support"
-        description="Tiket dibuat otomatis oleh bot dari laporan gangguan (termasuk foto). Proses dan selesaikan dari sini."
+        title="Tiket"
+        description="Dibuat otomatis oleh bot dari laporan gangguan, termasuk foto router. Proses dan selesaikan dari sini"
       />
 
       <Stagger className="grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-4">
         {[
-          { label: "Terbuka", value: stats.OPEN, icon: <CircleDot className="size-4" />, cls: "bg-danger-bg text-danger-fg" },
-          { label: "Diproses", value: stats.IN_PROGRESS, icon: <Clock3 className="size-4" />, cls: "bg-warning-bg text-warning-fg" },
-          { label: "Selesai", value: stats.DONE, icon: <CheckCircle2 className="size-4" />, cls: "bg-success-bg text-success-fg" },
-          { label: "Prioritas tinggi", value: stats.high, icon: <Wrench className="size-4" />, cls: "bg-stage-retain-bg text-stage-retain-fg" },
+          { label: "Terbuka", value: stats.OPEN, dot: "bg-[var(--danger)]" },
+          { label: "Diproses", value: stats.IN_PROGRESS, dot: "bg-[var(--warning)]" },
+          { label: "Selesai", value: stats.DONE, dot: "bg-success-fg" },
+          { label: "Prioritas tinggi", value: stats.high, dot: "" },
         ].map((item) => (
           <StaggerItem key={item.label}>
             <SpotlightCard>
-              <div className="flex items-center gap-3 p-4">
-                <span className={`grid size-9 shrink-0 place-items-center rounded-lg ${item.cls}`}>{item.icon}</span>
-                <div className="min-w-0">
-                  <p className="truncate text-xs font-medium text-text-secondary">{item.label}</p>
-                  <p className="font-heading text-2xl font-semibold leading-tight text-text-primary">
-                    <AnimatedNumber value={tickets ? item.value : null} />
-                  </p>
-                </div>
+              <div className="p-4">
+                <p className="flex items-center gap-1.5 truncate text-xs text-text-secondary">
+                  {item.dot && <i className={`size-1.5 shrink-0 rounded-full ${item.dot}`} />}
+                  {item.label}
+                </p>
+                <p className="mt-2 font-heading text-2xl font-medium leading-none tabular-nums text-text-primary">
+                  <AnimatedNumber value={tickets ? item.value : null} />
+                </p>
               </div>
+
             </SpotlightCard>
           </StaggerItem>
         ))}
@@ -207,7 +207,7 @@ function Tickets({ partnerId }: { partnerId: string }) {
             <div className="hidden overflow-x-auto md:block">
               <table className="w-full text-sm">
                 <thead>
-                  <tr className="bg-surface-secondary text-left text-[11px] font-semibold uppercase tracking-[0.06em] text-text-secondary">
+                  <tr className="bg-surface-secondary text-left text-xs font-medium text-text-secondary">
                     <th className="px-5 py-3">Tiket</th>
                     <th className="px-5 py-3">Pelanggan</th>
                     <th className="px-5 py-3">Kategori</th>
@@ -236,7 +236,7 @@ function Tickets({ partnerId }: { partnerId: string }) {
                           </td>
                           <td className="px-5 py-3.5">
                             <div className="flex items-center gap-2.5">
-                              <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-accent-soft text-[11px] font-bold text-accent-strong">
+                              <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-accent-soft text-[11px] font-semibold text-accent-strong">
                                 {initials(t.customer?.name)}
                               </span>
                               <div className="min-w-0">

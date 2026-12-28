@@ -7,6 +7,7 @@ import { usePartner } from "@/hooks/usePartner";
 import { useInterval } from "@/hooks/useInterval";
 import { api, errorMessage } from "@/lib/api";
 import { numberFormat, timeAgo } from "@/lib/format";
+import DateTimeField from "@/components/ui/DateTimeField";
 import PageHeader from "@/components/ui/PageHeader";
 import Pill from "@/components/ui/Pill";
 import SearchField from "@/components/ui/SearchField";
@@ -143,9 +144,9 @@ function Outages({ partnerId }: { partnerId: string }) {
   return (
     <div className="space-y-5">
       <PageHeader
-        eyebrow="Proaktif"
         title="Gangguan area"
-        description="Catat gangguan per kelurahan, beri tahu pelanggan terdampak sebelum mereka melapor, lalu follow-up setelah pulih. Pesan memakai template tanpa kuota AI."
+        description="Kabari pelanggan terdampak sebelum mereka melapor, lalu tanyakan lagi setelah pulih. Semua pesan memakai template, tanpa kuota AI"
+
       />
 
       {error && <ErrorBanner message={error} onRetry={load} />}
@@ -211,35 +212,28 @@ function Outages({ partnerId }: { partnerId: string }) {
                 <Input placeholder="Tidak dikirim ke pelanggan" />
               </TextField>
               <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-1">
-                <div className="space-y-1.5">
-                  <div className="flex items-center justify-between gap-2">
-                    <label htmlFor="outage-start" className="text-sm font-medium text-text-primary">Mulai sejak</label>
+                {/* Indonesian date format whatever the browser locale; a native datetime-local shows mm/dd/yyyy. */}
+                <DateTimeField
+                  label="Mulai sejak"
+                  value={form.startedAt}
+                  onChange={(startedAt) => setForm((f) => ({ ...f, startedAt }))}
+                  description="Kosongkan untuk memakai waktu sekarang"
+                  labelExtra={
                     <button
                       type="button"
                       onClick={() => setForm((f) => ({ ...f, startedAt: localInput(new Date()) }))}
                       className="text-xs font-medium text-accent hover:underline"
                     >
-                      Isi sekarang
+                      Isi jam sekarang
                     </button>
-                  </div>
-                  <Input
-                    id="outage-start"
-                    type="datetime-local"
-                    value={form.startedAt}
-                    onChange={(e) => setForm((f) => ({ ...f, startedAt: e.target.value }))}
-                    className="w-full"
-                  />
-                </div>
-                <div className="space-y-1.5">
-                  <label htmlFor="outage-restore" className="text-sm font-medium text-text-primary">Estimasi pulih (opsional)</label>
-                  <Input
-                    id="outage-restore"
-                    type="datetime-local"
-                    value={form.estimatedRestoreAt}
-                    onChange={(e) => setForm((f) => ({ ...f, estimatedRestoreAt: e.target.value }))}
-                    className="w-full"
-                  />
-                </div>
+                  }
+                />
+                <DateTimeField
+                  label="Estimasi pulih (opsional)"
+                  value={form.estimatedRestoreAt}
+                  onChange={(estimatedRestoreAt) => setForm((f) => ({ ...f, estimatedRestoreAt }))}
+                />
+
               </div>
 
               <fieldset className="space-y-2">

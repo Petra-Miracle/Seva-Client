@@ -25,6 +25,7 @@ import { usePartner } from "@/hooks/usePartner";
 import { useSidebar } from "@/hooks/useSidebar";
 import { useInterval } from "@/hooks/useInterval";
 import { api } from "@/lib/api";
+import { partnerLabel, partnerNote } from "@/lib/format";
 import { useChannelEvents, useRealtimeStatus, type RealtimeStatus } from "@/lib/realtime";
 import AppSelect from "@/components/ui/AppSelect";
 import CommandPalette from "@/components/ui/CommandPalette";
@@ -73,9 +74,9 @@ function NavList({
               <motion.span
                 layoutId={layoutId}
                 className="absolute inset-0 rounded-[9px] bg-white/[0.11] ring-1 ring-inset ring-white/10"
-                transition={{ type: "spring", stiffness: 460, damping: 38 }}
+                transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
               >
-                <span className="absolute inset-y-2 left-0 w-[3px] rounded-full bg-mint-strong shadow-[0_0_8px_rgba(110,231,200,0.65)]" />
+                <span className="absolute inset-y-2 left-0 w-[3px] rounded-full bg-mint-strong" />
               </motion.span>
             )}
             <Icon
@@ -86,7 +87,7 @@ function NavList({
             />
             <span className="relative min-w-0 flex-1 truncate">{item.label}</span>
             {item.href === "/inbox" && needsHuman > 0 && (
-              <span className="relative grid min-w-5 place-items-center rounded-full bg-[#fbbf24] px-1.5 text-[10px] font-bold leading-5 tabular-nums text-ink">
+              <span className="relative grid min-w-5 place-items-center rounded-full bg-[#fbbf24] px-1.5 text-[10px] font-semibold leading-5 tabular-nums text-ink">
                 {needsHuman > 9 ? "9+" : needsHuman}
               </span>
             )}
@@ -103,8 +104,8 @@ function PartnerCard() {
   return (
     <div className="space-y-1.5">
       <div className="flex items-center justify-between px-1">
-        <span className="text-[11px] font-semibold uppercase tracking-[0.08em] text-white/62">Mitra aktif</span>
-        <span className="text-[10px] font-medium text-mint-strong/90">Demo</span>
+        <span className="text-xs text-white/62">Mitra aktif</span>
+        <span className="text-xs text-white/45">Data demo</span>
       </div>
       {error ? (
         <button
@@ -117,7 +118,8 @@ function PartnerCard() {
       ) : (
         <AppSelect
           ariaLabel="Pilih mitra"
-          items={partners.map((partner) => ({ id: partner.id, label: partner.name }))}
+          items={partners.map((partner) => ({ id: partner.id, label: partnerLabel(partner.name), description: partnerNote(partner.name) }))}
+          tone="dark"
           value={partnerId}
           onChange={(id) => id && setPartnerId(id)}
           placeholder={loading ? "Memuat mitra…" : "Pilih mitra"}
@@ -158,11 +160,11 @@ function SimulatorButton({ onNavigate }: { onNavigate?: () => void }) {
     <Link
       href="/chat"
       onClick={onNavigate}
-      className="group flex items-center gap-2.5 rounded-[10px] border border-white/15 bg-white/[0.08] px-3 py-2.5 text-[13px] font-semibold text-white transition-colors hover:border-mint-strong/40 hover:bg-white/[0.13]"
+      className="group flex items-center gap-2.5 rounded-[10px] border border-white/10 bg-white/[0.05] px-3 py-2.5 text-[13px] font-medium text-white transition-colors hover:bg-white/[0.12]"
     >
       <MessageCircle className="size-4 shrink-0 text-mint-strong" strokeWidth={2} />
       <span className="min-w-0 flex-1 truncate">Simulator pelanggan</span>
-      <ArrowUpRight className="size-3.5 shrink-0 text-white/62 transition-transform group-hover:-translate-y-px group-hover:translate-x-px group-hover:text-mint-strong" />
+      <ArrowUpRight className="size-3.5 shrink-0 text-white/50 transition-colors group-hover:text-white" />
     </Link>
   );
 }
@@ -264,7 +266,7 @@ export default function AppSidebar() {
             <Link
               href="/inbox?status=NEEDS_HUMAN"
               aria-label={`${needsHuman} percakapan perlu CS`}
-              className="inline-flex items-center gap-1 rounded-full bg-[#fbbf24] px-2 py-0.5 text-[11px] font-bold tabular-nums text-ink"
+              className="inline-flex items-center gap-1 rounded-full bg-[#fbbf24] px-2 py-0.5 text-[11px] font-semibold tabular-nums text-ink"
             >
               <Headset className="size-3" />
               {needsHuman > 9 ? "9+" : needsHuman}
@@ -287,13 +289,13 @@ export default function AppSidebar() {
             key="open-console-sidebar"
             type="button"
             onClick={toggleSidebar}
-            initial={{ opacity: 0, x: -10, scale: 0.92 }}
-            animate={{ opacity: 1, x: 0, scale: 1 }}
-            exit={{ opacity: 0, x: -10, scale: 0.92 }}
-            transition={{ type: "spring", stiffness: 420, damping: 34 }}
+            initial={{ opacity: 0, x: -6 }}
+            animate={{ opacity: 1, x: 0 }}
+            exit={{ opacity: 0, x: -6 }}
+            transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
             aria-label="Buka sidebar"
             title="Buka sidebar"
-            className="fixed left-4 top-4 z-40 hidden size-9 items-center justify-center rounded-[10px] border border-border bg-surface/95 text-text-primary shadow-lift backdrop-blur-md transition-colors hover:border-accent/40 hover:text-accent lg:inline-flex"
+            className="fixed left-4 top-4 z-40 hidden size-9 items-center justify-center rounded-[10px] border border-border bg-surface/95 text-text-primary shadow-soft transition-colors hover:border-text-secondary/30 lg:inline-flex"
           >
             <PanelLeftOpen className="size-4" />
           </motion.button>
@@ -303,8 +305,8 @@ export default function AppSidebar() {
       {/* Desktop sidebar */}
       <motion.aside
         initial={false}
-        animate={{ x: sidebarOpen ? 0 : -248, opacity: sidebarOpen ? 1 : 0.92 }}
-        transition={{ type: "spring", stiffness: 360, damping: 38 }}
+        animate={{ x: sidebarOpen ? 0 : -248 }}
+        transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
         aria-hidden={!sidebarOpen}
         className={`fixed inset-y-0 left-0 z-40 hidden w-[248px] flex-col border-r border-white/10 bg-ink text-white lg:flex ${
           sidebarOpen ? "pointer-events-auto" : "pointer-events-none"
@@ -339,12 +341,12 @@ export default function AppSidebar() {
           </button>
 
           <div className="mt-5">
-            <p className="mb-1.5 px-2.5 text-[11px] font-semibold uppercase tracking-[0.08em] text-white/62">Ruang kerja</p>
+            <p className="mb-1.5 px-2.5 text-xs text-white/62">Ruang kerja</p>
             <NavList pathname={pathname} needsHuman={needsHuman} layoutId="sidebar-active" />
           </div>
 
           <div className="mt-5 border-t border-white/[0.08] pt-4">
-            <p className="mb-1.5 px-2.5 text-[11px] font-semibold uppercase tracking-[0.08em] text-white/62">Pintasan</p>
+            <p className="mb-1.5 px-2.5 text-xs text-white/62">Pintasan</p>
             <Link
               href="/inbox?status=NEEDS_HUMAN"
               className="flex items-center gap-2.5 rounded-[9px] px-2.5 py-2 text-[13px] font-medium text-white/75 transition hover:bg-white/[0.06] hover:text-white"
@@ -352,17 +354,10 @@ export default function AppSidebar() {
               <Headset className="size-4 shrink-0 text-white/65" strokeWidth={1.9} />
               <span className="min-w-0 flex-1 truncate">Antrean butuh CS</span>
               {needsHuman > 0 && (
-                <span className="grid min-w-5 place-items-center rounded-full bg-[#fbbf24] px-1.5 text-[10px] font-bold leading-5 tabular-nums text-ink">
+                <span className="grid min-w-5 place-items-center rounded-full bg-[#fbbf24] px-1.5 text-[10px] font-semibold leading-5 tabular-nums text-ink">
                   {needsHuman > 9 ? "9+" : needsHuman}
                 </span>
               )}
-            </Link>
-            <Link
-              href="/chat"
-              className="flex items-center gap-2.5 rounded-[9px] px-2.5 py-2 text-[13px] font-medium text-white/75 transition hover:bg-white/[0.06] hover:text-white"
-            >
-              <MessageCircle className="size-4 shrink-0 text-white/65" strokeWidth={1.9} />
-              <span className="min-w-0 flex-1 truncate">Simulator pelanggan</span>
             </Link>
           </div>
         </div>
@@ -383,7 +378,7 @@ export default function AppSidebar() {
             exit={{ opacity: 0 }}
             transition={{ duration: 0.18 }}
           >
-            <div className="absolute inset-0 bg-ink/60 backdrop-blur-sm" onClick={() => setOpen(false)} aria-hidden="true" />
+            <div className="absolute inset-0 bg-ink/50" onClick={() => setOpen(false)} aria-hidden="true" />
             <motion.aside
               id="mobile-navigation"
               role="dialog"
@@ -392,7 +387,7 @@ export default function AppSidebar() {
               initial={{ x: "-100%" }}
               animate={{ x: 0 }}
               exit={{ x: "-100%" }}
-              transition={{ type: "spring", stiffness: 420, damping: 40 }}
+              transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
               className="absolute inset-y-0 left-0 flex w-[280px] max-w-[84vw] flex-col bg-ink text-white shadow-2xl"
             >
               <div className="flex h-14 shrink-0 items-center justify-between border-b border-white/[0.08] px-4">
@@ -409,7 +404,7 @@ export default function AppSidebar() {
 
               <div className="no-scrollbar min-h-0 flex-1 overflow-y-auto px-3 py-4">
                 <PartnerCard />
-                <p className="mb-1.5 mt-5 px-2.5 text-[11px] font-semibold uppercase tracking-[0.08em] text-white/62">Ruang kerja</p>
+                <p className="mb-1.5 mt-5 px-2.5 text-xs text-white/62">Ruang kerja</p>
                 <NavList
                   pathname={pathname}
                   needsHuman={needsHuman}
@@ -417,7 +412,7 @@ export default function AppSidebar() {
                   onNavigate={() => setOpen(false)}
                 />
                 <div className="mt-5 border-t border-white/[0.08] pt-4">
-                  <p className="mb-1.5 px-2.5 text-[11px] font-semibold uppercase tracking-[0.08em] text-white/62">Pintasan</p>
+                  <p className="mb-1.5 px-2.5 text-xs text-white/62">Pintasan</p>
                   <Link
                     href="/inbox?status=NEEDS_HUMAN"
                     onClick={() => setOpen(false)}
@@ -426,7 +421,7 @@ export default function AppSidebar() {
                     <Headset className="size-4 shrink-0 text-white/65" strokeWidth={1.9} />
                     <span className="min-w-0 flex-1 truncate">Antrean butuh CS</span>
                     {needsHuman > 0 && (
-                      <span className="grid min-w-5 place-items-center rounded-full bg-[#fbbf24] px-1.5 text-[10px] font-bold leading-5 tabular-nums text-ink">
+                      <span className="grid min-w-5 place-items-center rounded-full bg-[#fbbf24] px-1.5 text-[10px] font-semibold leading-5 tabular-nums text-ink">
                         {needsHuman > 9 ? "9+" : needsHuman}
                       </span>
                     )}

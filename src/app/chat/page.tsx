@@ -13,6 +13,7 @@ import {
   CircleHelp,
   Copy,
   Headset,
+  LockKeyhole,
   Mic,
   PanelLeftClose,
   PanelLeftOpen,
@@ -32,7 +33,7 @@ import { usePartner } from "@/hooks/usePartner";
 import { useSidebar } from "@/hooks/useSidebar";
 import { useInterval } from "@/hooks/useInterval";
 import { api, errorMessage, isAbort } from "@/lib/api";
-import { clock, CONVERSATION_STATUS, SENDER_HINT, senderLabel } from "@/lib/format";
+import { clock, CONVERSATION_STATUS, maskedNote, partnerLabel, partnerNote, SENDER_HINT, senderLabel } from "@/lib/format";
 import { useChannelEvents } from "@/lib/realtime";
 import { Logo } from "@/components/layout/Logo";
 import AppSelect from "@/components/ui/AppSelect";
@@ -48,10 +49,10 @@ const profiles = [
 type Suggestion = { label: string; detail: string; icon: React.ReactNode; tone: string; send?: string; action?: ChatAction };
 
 const suggestions: Suggestion[] = [
-  { label: "Pasang internet baru", detail: "Cek cakupan & pilih paket", icon: <Rocket className="size-4" />, tone: "bg-accent-soft text-accent", action: { button: "menu", label: "Saya mau pasang internet baru" } },
-  { label: "Cek tagihan", detail: "Lihat tagihan terbaru", icon: <ReceiptText className="size-4" />, tone: "bg-stage-serve-bg text-stage-serve-fg", send: "Cek tagihan saya" },
-  { label: "Lapor gangguan", detail: "Internet lambat atau mati", icon: <Wifi className="size-4" />, tone: "bg-warning-bg text-warning-fg", send: "Internet saya gangguan, tidak bisa connect" },
-  { label: "Tanya lainnya", detail: "Tulis pertanyaan sendiri", icon: <CircleHelp className="size-4" />, tone: "bg-stage-retain-bg text-stage-retain-fg" },
+  { label: "Pasang internet baru", detail: "Cek cakupan & pilih paket", icon: <Rocket className="size-4" />, tone: "", action: { button: "menu", label: "Saya mau pasang internet baru" } },
+  { label: "Cek tagihan", detail: "Lihat tagihan terbaru", icon: <ReceiptText className="size-4" />, tone: "", send: "Cek tagihan saya" },
+  { label: "Lapor gangguan", detail: "Internet lambat atau mati", icon: <Wifi className="size-4" />, tone: "", send: "Internet saya gangguan, tidak bisa connect" },
+  { label: "Tanya lainnya", detail: "Tulis pertanyaan sendiri", icon: <CircleHelp className="size-4" />, tone: "" },
 ];
 
 const quickChips: Array<{ label: string; send?: string; action?: ChatAction }> = [
@@ -108,6 +109,35 @@ function describeWork(body: { text?: string; button?: string; media?: "image" | 
   return "membaca pesan Kakak";
 }
 
+/** A promo keeps its "Berhenti promo" button live even after newer messages (opt-out must always work). */
+const isPromo = (message: ChatMessage) => (message.payload as { category?: string } | undefined)?.category === "MARKETING";
+
+type SessionResponse = { conversation: { id: string }; customer?: { customerNumber?: string } };
+
+/**
+ * The simulated customer's demo ID. Its last 4 digits answer the bot's security question (Fase 2.2),
+ * shown here so testers know the answer.
+ */
+function DemoCustomerId({ customerNumber, tone }: { customerNumber: string; tone: "dark" | "light" }) {
+  const digits = customerNumber.replace(/\D/g, "");
+  const head = customerNumber.slice(0, customerNumber.length - 4);
+  const tail = digits.slice(-4);
+  const dark = tone === "dark";
+  return (
+    <div className={dark ? "mt-3 rounded-lg border border-white/[0.08] px-2.5 py-2" : "mt-4 rounded-xl border border-border bg-surface-secondary p-3"}>
+      <div className="flex items-center justify-between gap-2">
+        <span className={`text-xs ${dark ? "text-white/62" : "font-medium text-text-primary"}`}>ID pelanggan</span>
+        <span className={`text-xs ${dark ? "text-white/45" : "text-text-secondary"}`}>Data demo</span>
+      </div>
+      <p className={`mt-1 font-mono text-sm tabular-nums ${dark ? "text-white/62" : "text-text-secondary"}`}>
+        {head}
+        <span className={dark ? "font-medium text-white" : "font-medium text-text-primary"}>{tail}</span>
+      </p>
+      <p className={`mt-1 text-xs leading-5 ${dark ? "text-white/45" : "text-text-secondary"}`}>Ketik {tail} saat SevaAI meminta 4 digit terakhir</p>
+    </div>
+  );
+}
+
 function TypingDots() {
   return (
     <span className="flex items-center gap-1" aria-label="SevaAI sedang mengetik">
@@ -148,7 +178,7 @@ const nowIso = () => new Date().toISOString();
 function Chat() {
   const { partnerId, setPartnerId, partners, loading: partnersLoading, error: partnerError, reload: reloadPartners } = usePartner();
   const { open: sidebarOpen, toggle: toggleSidebar } = useSidebar();
-  const [session, setSession] = useState<{ partnerId: string; id: string } | null>(null);
+  const [session, setSession] = useState<{ partnerId: string; id: string; customerNumber?: string } | null>(null);
   const [sessionFailure, setSessionFailure] = useState<{ partnerId: string; message: string } | null>(null);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [status, setStatus] = useState("BOT");
@@ -168,6 +198,7 @@ function Chat() {
   const scrollRef = useRef<HTMLDivElement>(null);
   const pendingSeq = useRef(0);
   const conversationId = session?.partnerId === partnerId ? session.id : null;
+  const customerNumber = conversationId ? session?.customerNumber ?? null : null;
   const visibleMessages = useMemo(() => (conversationId ? messages : []), [conversationId, messages]);
   const creatingSession = Boolean(partnerId && !conversationId && sessionFailure?.partnerId !== partnerId);
 
@@ -180,12 +211,12 @@ function Chat() {
       setError(null);
       setStatus("BOT");
       try {
-        const response = await api<{ conversation: { id: string } }>("/api/chat/sessions", {
+        const response = await api<SessionResponse>("/api/chat/sessions", {
           method: "POST",
           body: JSON.stringify({ partnerId, profile: nextProfile }),
         });
         setMessages([]);
-        setSession({ partnerId, id: response.conversation.id });
+        setSession({ partnerId, id: response.conversation.id, customerNumber: response.customer?.customerNumber });
       } catch (cause) {
         const message = errorMessage(cause, "Percakapan baru gagal dibuat.");
         setSessionFailure({ partnerId, message });
@@ -198,12 +229,12 @@ function Chat() {
   useEffect(() => {
     if (!partnerId) return;
     const controller = new AbortController();
-    api<{ conversation: { id: string } }>("/api/chat/sessions", {
+    api<SessionResponse>("/api/chat/sessions", {
       method: "POST",
       body: JSON.stringify({ partnerId, profile: "baru" }),
       signal: controller.signal,
     }).then(
-      (response) => setSession({ partnerId, id: response.conversation.id }),
+      (response) => setSession({ partnerId, id: response.conversation.id, customerNumber: response.customer?.customerNumber }),
       (cause: unknown) => {
         if (isAbort(cause)) return;
         const message = errorMessage(cause, "Percakapan baru gagal dibuat.");
@@ -340,7 +371,7 @@ function Chat() {
     else inputRef.current?.focus();
   };
 
-  const partnerName = partners.find((partner) => partner.id === partnerId)?.name || "Pilih mitra";
+  const partnerName = partnerLabel(partners.find((partner) => partner.id === partnerId)?.name) || "Pilih mitra";
   const statusInfo = CONVERSATION_STATUS[status] ?? CONVERSATION_STATUS.BOT;
   const headerSubtitle = creatingSession
     ? "Menyiapkan percakapan…"
@@ -406,10 +437,11 @@ function Chat() {
         </div>
 
         <div className="mt-2 px-3">
-          <p className="mb-1.5 px-1 text-[11px] font-semibold uppercase tracking-[0.08em] text-white/62">Mitra</p>
+          <p className="mb-1.5 px-1 text-xs text-white/62">Mitra</p>
           <AppSelect
             ariaLabel="Pilih mitra"
-            items={partners.map((p) => ({ id: p.id, label: p.name }))}
+            items={partners.map((p) => ({ id: p.id, label: partnerLabel(p.name), description: partnerNote(p.name) }))}
+            tone="dark"
             value={partnerId}
             onChange={(id) => id && setPartnerId(id)}
             isDisabled={partnersLoading || partners.length === 0}
@@ -420,7 +452,7 @@ function Chat() {
         </div>
 
         <div className="mt-5 px-3">
-          <p className="mb-1.5 px-1 text-[11px] font-semibold uppercase tracking-[0.08em] text-white/62">Simulasikan sebagai</p>
+          <p className="mb-1.5 px-1 text-xs text-white/62">Simulasikan sebagai</p>
           <div className="space-y-0.5">
             {profiles.map((item) => {
               const active = profile === item.id;
@@ -443,10 +475,11 @@ function Chat() {
               );
             })}
           </div>
+          {customerNumber && <DemoCustomerId customerNumber={customerNumber} tone="dark" />}
         </div>
 
         <div className="mt-5 flex min-h-0 flex-1 flex-col border-t border-white/[0.08] px-3 pt-4">
-          <p className="mb-1.5 px-1 text-[11px] font-semibold uppercase tracking-[0.08em] text-white/62">Pesan Anda</p>
+          <p className="mb-1.5 px-1 text-xs text-white/62">Pesan Anda</p>
           <div className="no-scrollbar space-y-0.5 overflow-y-auto pb-3">
             {customerMessages.slice(-8).reverse().map((message) => (
               <button
@@ -566,9 +599,9 @@ function Chat() {
             {visibleMessages.length === 0 ? (
               <div className="my-auto w-full py-6">
                 <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="mx-auto max-w-[520px] text-center">
-                  <p className="mb-2 text-[11px] font-semibold uppercase tracking-[0.1em] text-accent">Asisten virtual {partnerName}</p>
-                  <h1 className="font-heading text-[26px] font-semibold leading-tight tracking-tight text-text-primary sm:text-3xl md:text-[34px]">
-                    Halo, ada yang bisa <span className="text-gradient">kami bantu?</span>
+                  <p className="mb-2 text-xs text-text-secondary">Asisten virtual {partnerName}</p>
+                  <h1 className="text-balance font-heading text-[26px] font-medium leading-tight tracking-tight text-text-primary sm:text-3xl md:text-[34px]">
+                    Ada yang bisa kami bantu?
                   </h1>
                   <p className="mx-auto mt-2.5 max-w-md text-sm leading-5 text-text-secondary">
                     Pilih topik di bawah atau tulis pertanyaan Anda sendiri.
@@ -586,9 +619,9 @@ function Chat() {
                       disabled={!conversationId || sending}
                       className="group flex items-center gap-3.5 rounded-[14px] border border-border bg-surface p-3.5 text-left shadow-soft transition-colors hover:border-accent/40 hover:bg-surface disabled:cursor-not-allowed disabled:opacity-60"
                     >
-                      <span className={`grid size-9 shrink-0 place-items-center rounded-[10px] ${s.tone}`}>{s.icon}</span>
+                      <span className="grid size-9 shrink-0 place-items-center rounded-[10px] border border-border bg-canvas text-text-secondary transition-colors group-hover:text-accent">{s.icon}</span>
                       <span className="min-w-0 flex-1">
-                        <span className="block text-sm font-semibold text-text-primary">{s.label}</span>
+                        <span className="block text-sm font-medium text-text-primary">{s.label}</span>
                         <span className="mt-0.5 block text-xs text-text-secondary">{s.detail}</span>
                       </span>
                       <span className="text-text-secondary transition-transform group-hover:translate-x-0.5 group-hover:text-accent">→</span>
@@ -643,7 +676,7 @@ function Chat() {
                             }`}
                           >
                             {rich ? (
-                              <RichContent message={message} onAction={!isCustomer ? sendAction : undefined} disabled={sending || index !== lastBotIndex || status !== "BOT"} />
+                              <RichContent message={message} onAction={!isCustomer ? sendAction : undefined} disabled={sending || status !== "BOT" || (index !== lastBotIndex && !isPromo(message))} />
                             ) : (
                               <p className="whitespace-pre-wrap">{message.content}</p>
                             )}
@@ -659,8 +692,14 @@ function Chat() {
                                 <span className="sr-only">: {SENDER_HINT[message.sender]}</span>
                               </span>
                             )}
+                            {isCustomer && maskedNote(message.payload) && (
+                              <span className="inline-flex items-center gap-1">
+                                <LockKeyhole className="size-3" />
+                                {maskedNote(message.payload)} ·
+                              </span>
+                            )}
                             {message.createdAt && <span className="tabular-nums">{clock(message.createdAt)}</span>}
-                            {message.type === "TEXT" && message.content && <CopyButton text={message.content} />}
+                            {message.type === "TEXT" && message.content && !maskedNote(message.payload) && <CopyButton text={message.content} />}
                           </p>
                         </div>
                       </motion.div>
@@ -784,9 +823,8 @@ function Chat() {
                 />
                 {recording != null ? (
                   <div className="flex min-w-0 flex-1 items-center gap-2 px-2 text-sm tabular-nums text-danger-fg">
-                    <span className="relative size-2 rounded-full bg-danger">
-                      <span className="absolute inset-0 animate-ping rounded-full bg-danger opacity-60" />
-                    </span>
+                    <span className="size-2 rounded-full bg-danger" />
+
                     Merekam… {String(Math.floor(recording / 60)).padStart(2, "0")}:{String(recording % 60).padStart(2, "0")}
                   </div>
                 ) : (
@@ -844,7 +882,7 @@ function Chat() {
             exit={{ opacity: 0 }}
             transition={{ duration: 0.18 }}
           >
-            <div className="absolute inset-0 bg-ink/50 backdrop-blur-xs" onClick={() => setMenuOpen(false)} aria-hidden="true" />
+            <div className="absolute inset-0 bg-ink/50" onClick={() => setMenuOpen(false)} aria-hidden="true" />
             <motion.div
               id="chat-settings"
               role="dialog"
@@ -877,7 +915,7 @@ function Chat() {
                 <p className="text-xs font-medium text-text-primary">Mitra</p>
                 <AppSelect
                   ariaLabel="Pilih mitra"
-                  items={partners.map((partner) => ({ id: partner.id, label: partner.name }))}
+                  items={partners.map((partner) => ({ id: partner.id, label: partnerLabel(partner.name), description: partnerNote(partner.name) }))}
                   value={partnerId}
                   onChange={(id) => {
                     if (!id) return;
@@ -922,6 +960,9 @@ function Chat() {
                   })}
                 </div>
               </div>
+
+              {customerNumber && <DemoCustomerId customerNumber={customerNumber} tone="light" />}
+
 
               <Button
                 className="mt-5 h-10 w-full rounded-xl"

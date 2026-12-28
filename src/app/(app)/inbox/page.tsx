@@ -8,10 +8,13 @@ import { Avatar, AvatarFallback, Button, Input, Spinner, toast } from "@heroui/r
 import {
   AlertTriangle,
   ArrowLeft,
+  BellRing,
   Bot,
   CornerDownLeft,
   Hand,
+  IdCard,
   Inbox as InboxIcon,
+  LockKeyhole,
   MapPin,
   MessageSquareDashed,
   Phone,
@@ -28,12 +31,16 @@ import {
   clock,
   CONVERSATION_STATUS,
   fullDate,
+  HANDOFF_REASON,
   initials,
   INVOICE_STATUS,
   LIFECYCLE,
+  maskedNote,
   PRIORITY,
+  promoConsent,
   rupiah,
   SENTIMENT,
+  serviceConsent,
   SENDER_HINT,
   SENDER_LABEL,
   senderLabel,
@@ -51,9 +58,12 @@ type Customer = {
   id: string;
   name: string;
   phone: string;
+  customerNumber?: string;
   village?: string | null;
   lifecycleStage: string;
+  serviceOptIn?: boolean;
   marketingOptIn: boolean;
+  marketingOptOutAt?: string | null;
   subscriptions?: {
     id: string;
     status: string;
@@ -77,7 +87,6 @@ type Conversation = {
   messages?: ChatMessage[];
 };
 
-const HANDOFF_REASON: Record<string, string> = { PELANGGAN_KESAL: "Pelanggan kesal" };
 
 type Filter = "ALL" | "NEEDS_HUMAN" | "HUMAN" | "BOT" | "CLOSED";
 const VALID_FILTERS = new Set<Filter>(["ALL", "NEEDS_HUMAN", "HUMAN", "BOT", "CLOSED"]);
@@ -93,7 +102,7 @@ const toneFor = (id: string) => avatarTone[id.split("").reduce((sum, ch) => sum 
 function CustomerAvatar({ customer, size = "md" }: { customer?: Customer; size?: "sm" | "md" }) {
   return (
     <Avatar size={size} className={`shrink-0 ${toneFor(customer?.id || "x")}`}>
-      <AvatarFallback className="text-xs font-bold">{initials(customer?.name)}</AvatarFallback>
+      <AvatarFallback className="text-xs font-semibold">{initials(customer?.name)}</AvatarFallback>
     </Avatar>
   );
 }
@@ -117,13 +126,16 @@ function CustomerProfileContent({ customer }: { customer: Customer }) {
     <div className="p-5">
       <div className="flex flex-col items-center border-b border-border pb-4 text-center">
         <Avatar size="lg" className={toneFor(customer.id)}>
-          <AvatarFallback className="text-base font-bold">{initials(customer.name)}</AvatarFallback>
+          <AvatarFallback className="text-base font-semibold">{initials(customer.name)}</AvatarFallback>
         </Avatar>
         <p className="mt-3 font-heading text-base font-semibold text-text-primary">{customer.name}</p>
         <p className="text-xs text-text-secondary">{LIFECYCLE[customer.lifecycleStage] ?? customer.lifecycleStage}</p>
       </div>
       <div className="divide-y divide-border/70">
         <ProfileRow icon={<Phone className="size-4" />} label="Nomor HP" value={<span className="tabular-nums">{customer.phone}</span>} />
+        {customer.customerNumber && (
+          <ProfileRow icon={<IdCard className="size-4" />} label="ID pelanggan" value={<span className="font-mono text-sm tabular-nums">{customer.customerNumber}</span>} />
+        )}
         {customer.village && <ProfileRow icon={<MapPin className="size-4" />} label="Desa / Kelurahan" value={customer.village} />}
         <ProfileRow
           icon={<UserRound className="size-4" />}
@@ -168,9 +180,21 @@ function CustomerProfileContent({ customer }: { customer: Customer }) {
           }
         />
         <ProfileRow
+          icon={<BellRing className="size-4" />}
+          label="Kabar layanan"
+          value={<Pill tone={serviceConsent(customer).tone} size="xs">{serviceConsent(customer).label}</Pill>}
+        />
+        <ProfileRow
           icon={<Sparkles className="size-4" />}
-          label="Opt-in promosi"
-          value={<Pill tone={customer.marketingOptIn ? "success" : "neutral"} size="xs">{customer.marketingOptIn ? "Bersedia" : "Tidak bersedia"}</Pill>}
+          label="Info promo"
+          value={
+            <span className="flex flex-wrap items-center gap-2">
+              <Pill tone={promoConsent(customer).tone} size="xs">{promoConsent(customer).label}</Pill>
+              {!customer.marketingOptIn && customer.marketingOptOutAt && (
+                <span className="block w-full text-xs font-normal text-text-secondary">Sejak {fullDate(customer.marketingOptOutAt)}</span>
+              )}
+            </span>
+          }
         />
       </div>
     </div>
@@ -229,8 +253,15 @@ function MessageBubble({ message }: { message: ChatMessage }) {
         >
           {isRich(message) ? <RichContent message={message} /> : <p className="whitespace-pre-wrap">{message.content}</p>}
         </div>
+        {maskedNote(message.payload) && (
+          <p className="mt-1 flex items-center gap-1 text-xs text-text-secondary">
+            <LockKeyhole className="size-3" />
+            {maskedNote(message.payload)}
+          </p>
+        )}
       </div>
     </motion.div>
+
   );
 }
 
@@ -571,7 +602,7 @@ function Inbox({ partnerId, initialFilter }: { partnerId: string; initialFilter:
               )}
             </AnimatePresence>
 
-            <div ref={scrollRef} className="dot-grid min-h-0 flex-1 space-y-3.5 overflow-y-auto bg-canvas/70 px-4 py-5 md:px-6">
+            <div ref={scrollRef} className="min-h-0 flex-1 space-y-3.5 overflow-y-auto bg-canvas/70 px-4 py-5 md:px-6">
               {!detail.messages && <SkeletonRows rows={4} />}
               {detail.messages?.length === 0 && <p className="py-10 text-center text-sm text-text-secondary">Belum ada pesan.</p>}
               {detail.messages?.map((message) => <MessageBubble key={message.id} message={message} />)}
@@ -628,7 +659,7 @@ function Inbox({ partnerId, initialFilter }: { partnerId: string; initialFilter:
             exit={{ opacity: 0 }}
             transition={{ duration: 0.16 }}
           >
-            <div className="absolute inset-0 bg-ink/45 backdrop-blur-xs" onClick={() => setProfileOpen(false)} aria-hidden="true" />
+            <div className="absolute inset-0 bg-ink/45" onClick={() => setProfileOpen(false)} aria-hidden="true" />
             <motion.aside
               role="dialog"
               aria-modal="true"
