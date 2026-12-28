@@ -23,6 +23,7 @@ import {
   Plus,
   ReceiptText,
   RefreshCw,
+  RotateCcw,
   Rocket,
   SlidersHorizontal,
   Sparkles,
@@ -39,6 +40,7 @@ import { clock, CONVERSATION_STATUS, maskedNote, partnerLabel, partnerNote, QUEU
 import { useChannelEvents } from "@/lib/realtime";
 import { Logo } from "@/components/layout/Logo";
 import AppSelect from "@/components/ui/AppSelect";
+import ConfirmDialog from "@/components/ui/ConfirmDialog";
 import Pill from "@/components/ui/Pill";
 import RichContent, { isRich, type ChatAction, type ChatMessage } from "@/components/chat/RichContent";
 import { ENTRY_OPTIONS, entryBySlug } from "@/lib/entryPoints";
@@ -151,6 +153,31 @@ function AfterHoursSwitch({ on, onChange, tone }: { on: boolean; onChange: (on: 
   );
 }
 
+/** "Reset demo": opens the confirmation; the result line stays until the next reset. */
+function DemoResetButton({ onPress, note, tone }: { onPress: () => void; note: string | null; tone: "dark" | "light" }) {
+  const dark = tone === "dark";
+  return (
+    <div className="mt-3">
+      <button
+        type="button"
+        onClick={onPress}
+        className={`flex w-full items-center gap-3 rounded-[10px] px-2.5 py-2 text-left transition-colors ${dark ? "hover:bg-white/[0.06]" : "border border-border bg-surface p-3 hover:bg-surface-secondary"}`}
+      >
+        <RotateCcw className={`size-4 shrink-0 ${dark ? "text-white/60" : "text-text-secondary"}`} aria-hidden />
+        <span className="min-w-0 flex-1">
+          <span className={`block text-[13px] ${dark ? "text-white/85" : "text-sm font-medium text-text-primary"}`}>Reset demo</span>
+          <span className={`block text-[11px] ${dark ? "text-white/55" : "text-xs text-text-secondary"}`}>Tutup tiket dan kunjungan sisa latihan</span>
+        </span>
+      </button>
+      {note && (
+        <p role="status" className={`mt-1 px-2.5 text-[11px] ${dark ? "text-white/55" : "text-xs text-text-secondary"}`}>
+          {note}
+        </p>
+      )}
+    </div>
+  );
+}
+
 /**
  * The simulated customer's demo ID. Its last 4 digits answer the bot's security question (Fase 2.2),
  * shown here so testers know the answer.
@@ -222,6 +249,9 @@ function Chat() {
   // Fase 3: after-hours demo switch and, while queued, when CS will reply.
   const [demoMode, setDemoMode] = useState(false);
   const [afterHours, setAfterHours] = useState(false);
+  const [resetOpen, setResetOpen] = useState(false);
+  const [resetBusy, setResetBusy] = useState(false);
+  const [resetNote, setResetNote] = useState<string | null>(null);
   const [csOpensLabel, setCsOpensLabel] = useState<string | null>(null);
   const [text, setText] = useState("");
   const [sending, setSending] = useState(false);
@@ -297,6 +327,25 @@ function Chat() {
     },
     [partnerId, entry],
   );
+
+  const resetDemo = useCallback(async () => {
+    if (!partnerId) return;
+    setResetBusy(true);
+    try {
+      const r = await api<{ tickets: number; visits: number; conversations: number }>("/api/chat/demo-reset", {
+        method: "POST",
+        body: JSON.stringify({ partnerId }),
+      });
+      setResetNote(`Ditutup: ${r.tickets} tiket, ${r.visits} kunjungan, ${r.conversations} percakapan`);
+      setResetOpen(false);
+      await createSession(profile);
+    } catch (cause) {
+      setResetNote(errorMessage(cause, "Reset demo gagal."));
+      setResetOpen(false);
+    } finally {
+      setResetBusy(false);
+    }
+  }, [partnerId, profile, createSession]);
 
   useEffect(() => {
     if (!partnerId) return;
@@ -735,6 +784,7 @@ function Chat() {
           </div>
           {customerNumber && <DemoCustomerId customerNumber={customerNumber} tone="dark" />}
           {demoMode && <AfterHoursSwitch on={afterHours} onChange={setAfterHours} tone="dark" />}
+          {partnerId && <DemoResetButton onPress={() => setResetOpen(true)} note={resetNote} tone="dark" />}
         </div>
 
         <div className="mt-6 px-2">
@@ -1191,7 +1241,16 @@ function Chat() {
 
               {customerNumber && <DemoCustomerId customerNumber={customerNumber} tone="light" />}
               {demoMode && <AfterHoursSwitch on={afterHours} onChange={setAfterHours} tone="light" />}
-
+              {partnerId && (
+                <DemoResetButton
+                  onPress={() => {
+                    setMenuOpen(false);
+                    setResetOpen(true);
+                  }}
+                  note={resetNote}
+                  tone="light"
+                />
+              )}
 
               <Button
                 className="mt-5 h-10 w-full rounded-xl"
@@ -1209,6 +1268,16 @@ function Chat() {
           </motion.div>
         )}
       </AnimatePresence>
+
+      <ConfirmDialog
+        open={resetOpen}
+        title="Reset data demo?"
+        description={`Tiket terbuka, kunjungan teknisi yang belum selesai, dan percakapan aktif milik pelanggan simulator di ${partnerName} akan ditutup, lalu percakapan baru dimulai. Riwayat pesan tetap tersimpan. Pelanggan lain tidak terpengaruh.`}
+        confirmLabel="Reset demo"
+        busy={resetBusy}
+        onConfirm={() => void resetDemo()}
+        onCancel={() => setResetOpen(false)}
+      />
     </div>
   );
 }
