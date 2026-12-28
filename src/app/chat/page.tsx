@@ -655,6 +655,9 @@ function Chat() {
           </button>
         </div>
 
+        {/* Everything between the header and the profile footer scrolls as one, so a short window never
+            squeezes "Pesan Anda" into a half-visible row. The bottom fades to show there is more. */}
+        <div className="no-scrollbar min-h-0 flex-1 overflow-y-auto pb-6 [mask-image:linear-gradient(to_bottom,black_calc(100%-24px),transparent)]">
         <nav aria-label="Navigasi simulator" className="space-y-0.5 px-2 pt-1">
           <button
             type="button"
@@ -718,8 +721,8 @@ function Chat() {
               );
             })}
           </div>
-          <div className="mt-3 px-2.5">
-            <p className="mb-1.5 text-xs text-white/50">Masuk dari</p>
+          <div className="mt-6">
+            <p className="mb-1.5 px-2.5 text-xs text-white/50">Masuk dari</p>
             <AppSelect
               ariaLabel="Masuk dari"
               items={entryItems}
@@ -734,9 +737,9 @@ function Chat() {
           {demoMode && <AfterHoursSwitch on={afterHours} onChange={setAfterHours} tone="dark" />}
         </div>
 
-        <div className="mt-6 flex min-h-0 flex-1 flex-col px-2">
+        <div className="mt-6 px-2">
           <p className="mb-1.5 px-2.5 text-xs text-white/50">Pesan Anda</p>
-          <div className="no-scrollbar space-y-0.5 overflow-y-auto pb-3">
+          <div className="space-y-0.5">
             {customerMessages.slice(-8).reverse().map((message) => (
               <button
                 key={message.id}
@@ -754,14 +757,15 @@ function Chat() {
             )}
           </div>
         </div>
+        </div>
 
         <div className="flex shrink-0 items-center gap-2.5 border-t border-white/[0.08] px-4 py-3" title="Gunakan data fiktif. Foto dan suara hanya diproses sementara">
           <span className="grid size-7 shrink-0 place-items-center rounded-full bg-mint-strong text-xs font-semibold text-ink" aria-hidden="true">
             {(profiles.find((p) => p.id === profile)?.label ?? "P").replace("Pelanggan ", "").charAt(0).toUpperCase()}
           </span>
-          <span className="min-w-0 flex-1 truncate text-sm text-white/85">
-            {profiles.find((p) => p.id === profile)?.label}
-            <span className="text-white/50"> · data demo</span>
+          <span className="min-w-0 flex-1">
+            <span className="block truncate text-sm leading-5 text-white/85">{profiles.find((p) => p.id === profile)?.label}</span>
+            <span className="block text-xs leading-4 text-white/50">Data demo</span>
           </span>
         </div>
         </div>

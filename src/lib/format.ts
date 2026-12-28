@@ -208,7 +208,7 @@ export function maskedNote(payload: unknown): string | null {
 }
 
 /**
- * Seeded partner names end in a note like "(data publik, demo)". Every screen already marks the data as
+ * A partner name may end in a note in parentheses, like "(demo)". Every screen already marks the data as
  * demo, so interface text shows the bare name; partnerNote() returns the rest for a quiet second line.
  */
 export function partnerLabel(name?: string | null): string {
