@@ -232,8 +232,13 @@ function Chat() {
     if (conversationId && !sending) void refresh(conversationId).catch(() => {});
   });
 
+  // Follow the newest message; with no messages yet keep the welcome at the top, otherwise a
+  // short phone screen scrolled past the heading ("Ada yang bisa kami bantu?" cut off).
   useEffect(() => {
-    scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight, behavior: "smooth" });
+    const el = scrollRef.current;
+    if (!el) return;
+    if (visibleMessages.length === 0) el.scrollTo({ top: 0 });
+    else el.scrollTo({ top: el.scrollHeight, behavior: "smooth" });
   }, [visibleMessages, sending]);
 
   useEffect(() => {
@@ -517,17 +522,17 @@ function Chat() {
         <div ref={scrollRef} className="min-h-0 flex-1 overflow-y-auto px-4 py-6 md:px-8 md:py-8">
           <div className="mx-auto flex min-h-full max-w-[820px] flex-col">
             {visibleMessages.length === 0 ? (
-              <div className="my-auto w-full py-6">
+              <div className="my-auto w-full py-2 sm:py-6">
                 <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }} className="mx-auto max-w-[560px] text-center">
-                  <p className="mb-3 text-sm text-text-secondary">Asisten virtual {partnerName}</p>
-                  <h1 className="font-heading text-[28px] font-medium leading-tight tracking-tight md:text-[40px]">
+                  <p className="mb-2 text-sm text-text-secondary sm:mb-3">Asisten virtual {partnerName}</p>
+                  <h1 className="text-balance font-heading text-[26px] font-medium leading-tight tracking-tight sm:text-[28px] md:text-[40px]">
                     Ada yang bisa kami bantu?
                   </h1>
-                  <p className="mx-auto mt-3 max-w-md text-sm leading-6 text-text-secondary md:text-base">
+                  <p className="mx-auto mt-2 max-w-md text-sm leading-6 text-text-secondary sm:mt-3 md:text-base">
                     Pilih topik di bawah atau tulis pertanyaan Anda sendiri.
                   </p>
                 </motion.div>
-                <div className="mx-auto mt-8 grid max-w-[660px] gap-3 sm:grid-cols-2">
+                <div className="mx-auto mt-6 grid max-w-[660px] gap-2 sm:mt-8 sm:grid-cols-2 sm:gap-3">
                   {suggestions.map((s, index) => (
                     <motion.button
                       key={s.label}
@@ -538,7 +543,7 @@ function Chat() {
                       whileTap={{ scale: 0.99 }}
                       onClick={() => pickSuggestion(s)}
                       disabled={!conversationId || sending}
-                      className="group flex items-center gap-3 rounded-xl border border-border bg-white p-4 text-left transition-colors hover:border-text-secondary/30 hover:bg-surface-secondary disabled:cursor-not-allowed disabled:opacity-60"
+                      className="group flex items-center gap-3 rounded-xl border border-border bg-white p-3 text-left sm:p-4 transition-colors hover:border-text-secondary/30 hover:bg-surface-secondary disabled:cursor-not-allowed disabled:opacity-60"
                     >
                       <span className={`grid size-9 shrink-0 place-items-center rounded-lg ${s.tone}`}>{s.icon}</span>
                       <span className="min-w-0 flex-1">
@@ -719,7 +724,7 @@ function Chat() {
                     suppressHydrationWarning
                     value={text}
                     onChange={(event) => setText(event.target.value)}
-                    placeholder={status === "BOT" ? "Tulis pesan untuk SevaAI…" : "Tulis pesan untuk tim CS…"}
+                    placeholder={status === "BOT" ? "Tulis pesan" : "Tulis pesan ke CS"}
                     disabled={!conversationId}
                     className="min-w-0 flex-1 border-0 bg-transparent shadow-none focus:ring-0"
                   />

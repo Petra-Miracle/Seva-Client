@@ -114,8 +114,7 @@ function Tickets({ partnerId }: { partnerId: string }) {
   return (
     <div className="space-y-6">
       <PageHeader
-        eyebrow="Layani"
-        title="Tiket support"
+        title="Tiket"
         description="Tiket dibuat otomatis oleh bot dari laporan gangguan (termasuk foto). Proses dan selesaikan dari sini."
       />
 

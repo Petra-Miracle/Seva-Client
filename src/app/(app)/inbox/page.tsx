@@ -301,7 +301,7 @@ function Inbox({ partnerId }: { partnerId: string }) {
   const stage = detail ? STAGE[detail.stage] : null;
 
   return (
-    <div className="grid h-[calc(100dvh-7rem)] min-h-[560px] gap-4 lg:h-[calc(100dvh-4rem)] lg:grid-cols-[340px_1fr] 2xl:grid-cols-[360px_1fr_300px]">
+    <div className={`grid h-[calc(100dvh-7rem)] min-h-[560px] gap-4 lg:h-[calc(100dvh-4rem)] lg:grid-cols-[360px_1fr] ${customer ? "2xl:grid-cols-[360px_1fr_300px]" : "2xl:grid-cols-[360px_1fr]"}`}>
       {/* Conversation list */}
       <section
         className={`flex min-h-0 flex-col overflow-hidden rounded-card border border-border bg-surface shadow-soft ${selectedId ? "hidden lg:flex" : "flex"}`}
@@ -335,16 +335,16 @@ function Inbox({ partnerId }: { partnerId: string }) {
             value={filter}
             onChange={setFilter}
             options={[
-              { value: "ALL", label: "Semua", count: counts.ALL },
-              { value: "NEEDS_HUMAN", label: "Perlu CS", count: counts.NEEDS_HUMAN },
-              { value: "HUMAN", label: "Ditangani CS", count: counts.HUMAN },
-              { value: "BOT", label: "Bot", count: counts.BOT },
-              { value: "CLOSED", label: "Selesai", count: counts.CLOSED },
+              { value: "ALL", label: "Semua" },
+              { value: "NEEDS_HUMAN", label: "Perlu CS", count: counts.NEEDS_HUMAN || undefined },
+              { value: "HUMAN", label: "Oleh CS" },
+              { value: "BOT", label: "Bot" },
+              { value: "CLOSED", label: "Selesai" },
             ]}
           />
         </div>
 
-        <div className="min-h-0 flex-1 overflow-y-auto p-2">
+        <div className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden p-2">
           {listError && <div className="p-2"><ErrorBanner message={listError} onRetry={loadList} /></div>}
           {!conversations && !listError && <SkeletonRows rows={6} className="p-3" />}
           {conversations && visible.length === 0 && (
@@ -502,7 +502,7 @@ function Inbox({ partnerId }: { partnerId: string }) {
       </section>
 
       {/* Customer profile */}
-      <aside className="hidden min-h-0 overflow-y-auto rounded-card border border-border bg-surface shadow-soft 2xl:block">
+      <aside className={`hidden min-h-0 overflow-y-auto rounded-card border border-border bg-surface shadow-soft ${customer ? "2xl:block" : ""}`}>
         {customer ? (
           <motion.div key={customer.id} initial={{ opacity: 0, x: 8 }} animate={{ opacity: 1, x: 0 }} className="p-5">
             <div className="flex flex-col items-center border-b border-border pb-5 text-center">

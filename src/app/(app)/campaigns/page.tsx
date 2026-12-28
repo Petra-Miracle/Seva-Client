@@ -245,7 +245,6 @@ function Campaigns({ partnerId }: { partnerId: string }) {
   return (
     <div className="space-y-6">
       <PageHeader
-        eyebrow="Pertahankan"
         title="Kampanye"
         description="Kirim pengingat dan penawaran ke segmen pelanggan. Penawaran hanya dikirim ke pelanggan yang bersedia menerima promosi."
       />
@@ -263,15 +262,15 @@ function Campaigns({ partnerId }: { partnerId: string }) {
                 <p className="text-xs text-text-secondary">Pilih segmen dan template, lalu simpan.</p>
               </div>
             </div>
-            <div className="grid gap-5 p-5 lg:grid-cols-2">
+            <div className="grid gap-5 p-5 min-[1800px]:grid-cols-2">
               <div className="space-y-4">
                 <TextField value={form.name} onChange={(name) => setForm((f) => ({ ...f, name }))}>
                   <Label>Nama kampanye</Label>
-                  <Input placeholder="Mis. Pengingat tagihan November" />
+                  <Input placeholder="Mis. Pengingat tagihan" />
                 </TextField>
                 <TextField value={form.goal} onChange={(goal) => setForm((f) => ({ ...f, goal }))}>
                   <Label>Tujuan</Label>
-                  <Input placeholder="Mis. Pelanggan bayar sebelum jatuh tempo" />
+                  <Input placeholder="Mis. Bayar sebelum jatuh tempo" />
                 </TextField>
                 <AppSelect
                   label="Segmen"
@@ -345,7 +344,7 @@ function Campaigns({ partnerId }: { partnerId: string }) {
                     Hanya dikirim ke pelanggan yang opt-in promosi.
                   </p>
                 )}
-                <Button variant="primary" className="mt-auto w-full" isDisabled={!canSave || saving} onPress={createCampaign}>
+                <Button variant="primary" className="mt-4 w-full min-[1800px]:mt-auto" isDisabled={!canSave || saving} onPress={createCampaign}>
                   {saving ? <Spinner size="sm" color="current" /> : <CheckCheck className="size-4" />}
                   Simpan kampanye
                 </Button>

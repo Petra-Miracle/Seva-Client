@@ -139,7 +139,7 @@ export function SegmentedControl<T extends string>({
             aria-selected={active}
             onClick={() => onChange(option.value)}
             className={`relative flex shrink-0 items-center gap-1.5 rounded-lg font-medium outline-none transition-colors focus-visible:ring-2 focus-visible:ring-accent/40 ${
-              size === "sm" ? "px-2.5 py-1.5 text-xs" : "px-4 py-2 text-sm"
+              size === "sm" ? "px-2 py-1.5 text-xs" : "px-4 py-2 text-sm"
             } ${active ? "text-text-primary" : "text-text-secondary hover:text-text-primary"}`}
           >
             {active && (

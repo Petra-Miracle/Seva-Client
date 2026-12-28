@@ -139,11 +139,11 @@ function ConnectionStatus() {
   return (
     <div className="px-1 lg:collapsed:px-0" role="status" aria-live="polite" title={`${info.label}. ${info.hint}`}>
       <div className="min-w-0">
-        <p className="flex items-center gap-2 truncate text-xs font-medium text-white/80 lg:collapsed:h-4 lg:collapsed:justify-center">
+        <p className="flex items-center gap-2 truncate text-xs text-white/60 lg:collapsed:h-4 lg:collapsed:justify-center">
           <span className={`size-1.5 shrink-0 rounded-full ${info.dot}`} />
           <span className="lg:collapsed:sr-only">{info.label}</span>
+          <span className="sr-only">. {info.hint}</span>
         </p>
-        <p className="mt-0.5 truncate pl-3.5 text-xs text-white/40 lg:collapsed:hidden">{info.hint}</p>
       </div>
     </div>
   );
@@ -155,14 +155,14 @@ function SimulatorCard({ onNavigate }: { onNavigate?: () => void }) {
       href="/chat"
       onClick={onNavigate}
       title="Simulator pelanggan"
-      className="group flex items-center gap-2.5 rounded-lg bg-white/[0.92] px-3 py-2.5 text-ink transition-colors hover:bg-white active:scale-[0.99] lg:collapsed:size-10 lg:collapsed:justify-center lg:collapsed:p-0"
+      className="group flex items-center gap-2.5 rounded-lg border border-white/[0.1] bg-white/[0.04] px-3 py-2.5 text-white transition-colors hover:bg-white/[0.08] active:scale-[0.99] lg:collapsed:size-10 lg:collapsed:justify-center lg:collapsed:p-0"
     >
-      <MessageCircle className="size-4 shrink-0" strokeWidth={1.75} />
+      <MessageCircle className="size-4 shrink-0 text-white/60" strokeWidth={1.75} />
       <span className="min-w-0 flex-1 lg:collapsed:sr-only">
         <span className="block text-sm font-medium leading-5">Simulator pelanggan</span>
-        <span className="block text-xs text-ink/60">Coba alur chat sebagai pelanggan</span>
+        <span className="block truncate text-xs text-white/50">Coba chat sebagai pelanggan</span>
       </span>
-      <ChevronRight className="size-4 shrink-0 text-ink/50 lg:collapsed:hidden" />
+      <ChevronRight className="size-4 shrink-0 text-white/40 transition-transform group-hover:translate-x-0.5 lg:collapsed:hidden" />
     </Link>
   );
 }
@@ -260,14 +260,6 @@ export default function AppSidebar() {
                   <span className="lg:collapsed:sr-only">{needsHuman > 9 ? "9+" : needsHuman}</span>
                 </span>
               )}
-            </Link>
-            <Link
-              href="/chat"
-              title="Buka simulator"
-              className="flex h-9 items-center gap-2.5 rounded-lg px-2.5 text-sm text-white/60 transition-colors hover:bg-white/[0.04] hover:text-white lg:collapsed:hidden"
-            >
-              <MessageCircle className="size-4 shrink-0 text-white/45" strokeWidth={1.75} />
-              <span className="lg:collapsed:sr-only">Buka simulator</span>
             </Link>
           </div>
         </div>

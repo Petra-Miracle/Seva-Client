@@ -97,9 +97,8 @@ function Knowledge({ partnerId }: { partnerId: string }) {
   return (
     <div className="space-y-6">
       <PageHeader
-        eyebrow="Sumber jawaban bot"
-        title="Knowledge base"
-        description="FAQ dan katalog paket yang dipakai bot dan AI untuk menjawab pelanggan. Pertanyaan di luar daftar ini diserahkan ke CS."
+        title="Knowledge"
+        description="FAQ dan katalog paket yang dipakai bot dan AI untuk menjawab. Pertanyaan di luar daftar ini diserahkan ke CS."
         actions={
           <SegmentedControl<Tab>
             id="knowledge-tab"

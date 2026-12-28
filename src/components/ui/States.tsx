@@ -35,13 +35,13 @@ export function ErrorBanner({ message, onRetry }: { message: string; onRetry?: (
       role="alert"
       className="flex flex-col gap-3 rounded-2xl border border-danger-fg/15 bg-danger-bg p-4 sm:flex-row sm:items-center sm:justify-between"
     >
-      <div className="flex items-start gap-3">
+      <div className="flex min-w-0 items-start gap-3">
         <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-white text-danger-fg">
           <AlertTriangle className="size-4" />
         </span>
-        <div>
+        <div className="min-w-0">
           <p className="text-sm font-medium text-danger-fg">Data belum bisa dimuat</p>
-          <p className="mt-0.5 text-sm leading-5 text-text-secondary">{message}</p>
+          <p className="mt-0.5 text-sm leading-5 text-text-secondary [overflow-wrap:anywhere]">{message}</p>
         </div>
       </div>
       {onRetry && (

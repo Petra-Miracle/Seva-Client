@@ -12,6 +12,7 @@ import Pill from "@/components/ui/Pill";
 import { FadeIn, Stagger, StaggerItem } from "@/components/ui/motion";
 import { EmptyState, ErrorBanner, SkeletonRows } from "@/components/ui/States";
 import ConfirmDialog from "@/components/ui/ConfirmDialog";
+import DateTimeField from "@/components/ui/DateTimeField";
 import { useChannelEvents } from "@/lib/realtime";
 
 type Area = { village: string; district: string | null; city: string | null; activeCustomers: number };
@@ -38,7 +39,7 @@ type Incident = {
 const when = new Intl.DateTimeFormat("id-ID", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
 const fmt = (iso: string | null) => (iso ? when.format(new Date(iso)) : "—");
 
-/** Value for <input type="datetime-local"> in the browser's own time zone. */
+/** Local "YYYY-MM-DDTHH:mm" value for DateTimeField, in the browser's own time zone. */
 function localInput(d: Date) {
   const pad = (n: number) => String(n).padStart(2, "0");
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
@@ -146,9 +147,8 @@ function Outages({ partnerId }: { partnerId: string }) {
   return (
     <div className="space-y-6">
       <PageHeader
-        eyebrow="Proaktif"
         title="Gangguan area"
-        description="Catat gangguan jaringan per kelurahan, beri tahu pelanggan terdampak sebelum mereka melapor, lalu tanyakan kembali setelah pulih. Semua pesan memakai template, tanpa kuota AI."
+        description="Kabari pelanggan terdampak sebelum mereka melapor, lalu tanyakan lagi setelah pulih. Semua pesan memakai template, tanpa kuota AI."
       />
 
       {error && <ErrorBanner message={error} onRetry={load} />}
@@ -167,27 +167,29 @@ function Outages({ partnerId }: { partnerId: string }) {
             <div className="space-y-4 p-5">
               <TextField value={form.title} onChange={(title) => setForm((f) => ({ ...f, title }))}>
                 <Label>Judul</Label>
-                <Input placeholder="Mis. Kabel fiber putus di jalur utama" />
+                <Input placeholder="Mis. Kabel fiber putus" />
               </TextField>
               <TextField value={form.description} onChange={(description) => setForm((f) => ({ ...f, description }))}>
                 <Label>Catatan internal (opsional)</Label>
                 <Input placeholder="Tidak dikirim ke pelanggan" />
               </TextField>
               <div className="grid gap-4 sm:grid-cols-2">
-                <div className="flex flex-col gap-1">
-                  <div className="flex items-baseline justify-between gap-2">
-                    <label htmlFor="outage-start" className="text-sm font-medium">Mulai sejak</label>
+                <DateTimeField
+                  label="Mulai sejak"
+                  value={form.startedAt}
+                  onChange={(startedAt) => setForm((f) => ({ ...f, startedAt }))}
+                  labelExtra={
                     <button type="button" className="rounded text-xs font-medium text-accent-strong transition-colors hover:text-accent" onClick={() => setForm((f) => ({ ...f, startedAt: localInput(new Date()) }))}>
                       Isi jam sekarang
                     </button>
-                  </div>
-                  <Input id="outage-start" type="datetime-local" value={form.startedAt} onChange={(e) => setForm((f) => ({ ...f, startedAt: e.target.value }))} />
-                  <p className="text-xs text-text-secondary">Kosongkan untuk memakai waktu sekarang</p>
-                </div>
-                <div className="flex flex-col gap-1">
-                  <label htmlFor="outage-restore" className="text-sm font-medium">Estimasi pulih (opsional)</label>
-                  <Input id="outage-restore" type="datetime-local" value={form.estimatedRestoreAt} onChange={(e) => setForm((f) => ({ ...f, estimatedRestoreAt: e.target.value }))} />
-                </div>
+                  }
+                  description="Kosongkan untuk memakai waktu sekarang"
+                />
+                <DateTimeField
+                  label="Estimasi pulih (opsional)"
+                  value={form.estimatedRestoreAt}
+                  onChange={(estimatedRestoreAt) => setForm((f) => ({ ...f, estimatedRestoreAt }))}
+                />
               </div>
 
               <fieldset className="space-y-2">
