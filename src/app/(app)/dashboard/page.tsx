@@ -64,6 +64,8 @@ type DashboardMetrics = {
     highPriority?: number;
     upsetHandoffs?: number;
   };
+  /** Active AI provider (backend AI_PROVIDER): Gemini now, Meta Business Agent from Hackathon Day. */
+  ai?: { provider: "gemini" | "mba"; label: string; available: boolean };
   proactive?: {
     activeIncidents: number;
     resolvedIncidents: number;
@@ -548,7 +550,16 @@ export default function DashboardPage() {
 
         <Card className="border border-border p-0 shadow-soft">
           <div className="flex h-full flex-col p-5 md:p-6">
-            <p className="text-xs text-text-secondary">Efisiensi AI</p>
+            <div className="flex items-center justify-between gap-3">
+              <p className="text-xs text-text-secondary">Efisiensi AI</p>
+              {data?.ai && (
+                <span className="flex items-center gap-1.5 text-xs text-text-secondary" title="Penyedia AI yang sedang menjawab pelanggan">
+                  <i className={`size-1.5 rounded-full ${data.ai.available ? "bg-success-fg" : "bg-text-secondary/50"}`} />
+                  {data.ai.label}
+                  {!data.ai.available && " · belum aktif"}
+                </span>
+              )}
+            </div>
             <h2 className="mt-1.5 font-heading text-lg font-semibold text-text-primary">Siapa yang membalas</h2>
             <p className="mt-0.5 text-sm text-text-secondary">Dari seluruh balasan ke pelanggan dalam {periodLabel}. Alur bot dan template tidak memakai kuota AI.</p>
             <div className="relative mx-auto mt-5 size-48">
