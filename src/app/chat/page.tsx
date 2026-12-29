@@ -19,7 +19,6 @@ import {
   Mic,
   PanelLeftClose,
   PanelLeftOpen,
-  PlayCircle,
   Plus,
   ReceiptText,
   RefreshCw,
@@ -703,9 +702,7 @@ function Chat() {
       >
         <div className="flex h-full w-[264px] flex-col">
         <div className="flex h-14 shrink-0 items-center justify-between gap-2 px-4">
-          <Link href="/" aria-label="Kembali ke halaman pembuka">
-            <Logo tone="dark" />
-          </Link>
+          <Logo tone="dark" />
           <button
             type="button"
             onClick={toggleSidebar}
@@ -737,10 +734,6 @@ function Chat() {
           <Link href="/inbox" className="flex h-9 items-center gap-3 rounded-[9px] px-2.5 text-sm text-white/80 transition-colors hover:bg-white/[0.06] hover:text-white">
             <Inbox className="size-[18px] text-white/60" />
             Inbox CS
-          </Link>
-          <Link href="/" className="flex h-9 items-center gap-3 rounded-[9px] px-2.5 text-sm text-white/80 transition-colors hover:bg-white/[0.06] hover:text-white">
-            <PlayCircle className="size-[18px] text-white/60" />
-            Putar ulang intro
           </Link>
         </nav>
 
