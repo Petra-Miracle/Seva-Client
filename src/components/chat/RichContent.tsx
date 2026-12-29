@@ -345,6 +345,18 @@ export default function RichContent({
 
   if (message.sender === "CUSTOMER" && (message.type === "IMAGE" || message.type === "AUDIO")) {
     const isImage = message.type === "IMAGE";
+    // A transcribed voice note carries the customer's words; the bot and the CS both read them as text.
+    const said = !isImage && message.content && message.content !== "[voice note]" ? message.content : null;
+    if (said) {
+      return (
+        <span className="block">
+          <span className="mb-1 flex items-center gap-1.5 text-xs opacity-75">
+            <Mic className="size-3.5" aria-hidden="true" /> Voice note, ditranskrip
+          </span>
+          <span className="block whitespace-pre-wrap">{said}</span>
+        </span>
+      );
+    }
     return (
       <span className="flex items-center gap-2.5">
         <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-white/15">
