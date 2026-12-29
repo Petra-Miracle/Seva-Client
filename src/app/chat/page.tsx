@@ -288,6 +288,8 @@ function Chat() {
    * (no message yet) and the chat would jump back to the welcome screen.
    */
   const pendingRef = useRef<ChatMessage | null>(null);
+  /** Message ids on screen when a voice note was sent: its saved copy (the transcript) is the first new one. */
+  const knownIdsRef = useRef<Set<string>>(new Set());
   const sendingRef = useRef(false);
   const conversationId = session?.partnerId === partnerId ? session.id : null;
   const customerNumber = conversationId ? session?.customerNumber ?? null : null;
@@ -382,10 +384,21 @@ function Chat() {
       const server = response.messages || [];
       const pending = pendingRef.current;
       // Keep the optimistic message until the server list contains it.
-      const caughtUp = !pending || server.some((m) => m.sender === "CUSTOMER" && m.content === pending.content && Date.parse(m.createdAt ?? "") >= Date.parse(pending.createdAt ?? "") - 60_000);
+      const caughtUp =
+        !pending ||
+        server.some(
+          (m) =>
+            m.sender === "CUSTOMER" &&
+            // A voice note comes back as its transcript, so it is matched as the first new audio message.
+            (pending.type === "AUDIO"
+              ? m.type === "AUDIO" && !knownIdsRef.current.has(m.id)
+              : m.content === pending.content && Date.parse(m.createdAt ?? "") >= Date.parse(pending.createdAt ?? "") - 60_000),
+        );
       const next = caughtUp ? server : [...server, pending];
       return next.length === current.length && next.at(-1)?.id === current.at(-1)?.id ? current : next;
     });
+    // The voice note is now words; the bot is reading them, no longer listening.
+    if (sendingRef.current && pendingRef.current?.type === "AUDIO" && (response.messages || []).some((m) => m.sender === "CUSTOMER" && m.type === "AUDIO" && !knownIdsRef.current.has(m.id))) setWorking("membaca pesan Kakak");
     setStatus(response.status);
     setCsOpensLabel(response.csOpensLabel ?? null);
   }, [demoHeaders]);
@@ -395,7 +408,9 @@ function Chat() {
   }, conversationId ? 3500 : null);
 
   useChannelEvents(conversationId ? `conversation-${conversationId}` : null, ["message:new", "conversation:status"], () => {
-    if (conversationId && !sendingRef.current) void refresh(conversationId).catch(() => {});
+    // While a voice note is processing, still refresh: the transcript is saved before the reply is ready,
+    // so the customer sees their words replace "Voice note terkirim" as soon as they exist.
+    if (conversationId && (!sendingRef.current || pendingRef.current?.type === "AUDIO")) void refresh(conversationId).catch(() => {});
   });
   useChannelEvents(conversationId ? `conversation-${conversationId}` : null, ["message:processing"], (_event, data) => {
     const label = (data as { label?: string } | null)?.label;
@@ -480,6 +495,7 @@ function Chat() {
     setError(null);
     // Same as text: the attachment bubble shows at once while the upload and reply run.
     const pending: ChatMessage = { id: `pending-${++pendingSeq.current}`, sender: "CUSTOMER", type: isImage ? "IMAGE" : "AUDIO", content: isImage ? "[foto]" : "[voice note]", createdAt: nowIso() };
+    knownIdsRef.current = new Set(messages.map((m) => m.id));
     pendingRef.current = pending;
     setMessages((current) => [...current, pending]);
     try {
